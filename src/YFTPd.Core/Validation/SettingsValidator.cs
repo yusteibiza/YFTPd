@@ -1,0 +1,309 @@
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using System.Text.RegularExpressions;
+using YFTPd.Core.Models;
+
+namespace YFTPd.Core.Validation;
+
+public static partial class SettingsValidator
+{
+    [GeneratedRegex("^[A-Za-z0-9._-]{1,32}$", RegexOptions.CultureInvariant)]
+    private static partial Regex UsernameRegex();
+
+    public static ValidationResult Validate(AppSettings settings)
+    {
+        var result = new ValidationResult();
+
+        if (string.IsNullOrWhiteSpace(settings.RootFolder))
+        {
+            result.Error("RootFolder", "Elige una carpeta raíz.");
+        }
+        else
+        {
+            try
+            {
+                var full = Path.GetFullPath(settings.RootFolder);
+                if (!Directory.Exists(full))
+                {
+                    result.Warning("RootFolder", "La carpeta raíz todavía no existe. Se creará al guardar.");
+                }
+                else if (!CanWrite(full))
+                {
+                    result.Error("RootFolder", "No hay permisos de escritura en la carpeta raíz.");
+                }
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                result.Error("RootFolder", "La ruta de la carpeta raíz no es válida.");
+            }
+        }
+
+        if (!UsernameRegex().IsMatch(settings.Username ?? string.Empty))
+        {
+            result.Error("Username", "El usuario debe tener entre 1 y 32 caracteres: letras, números, punto, guion o guion bajo.");
+        }
+
+        if ((settings.Password ?? string.Empty).Length < 8)
+        {
+            result.Error("Password", "La contraseña debe tener al menos 8 caracteres.");
+        }
+
+        ValidatePort(result, "FTP", settings.Ftp.Enabled, settings.Ftp.Port);
+        ValidatePort(result, "SFTP", settings.Sftp.Enabled, settings.Sftp.Port);
+
+        if (settings.Ftp.Enabled && settings.Sftp.Enabled && settings.Ftp.Port == settings.Sftp.Port)
+        {
+            result.Error("Ports", "FTP y SFTP no pueden usar el mismo puerto.");
+        }
+
+        if (settings.Ftp.Enabled)
+        {
+            ValidatePassiveRange(result, settings);
+        }
+
+        if (settings.Ftp.MaxConnections is < 1 or > 200)
+        {
+            result.Error("FtpMaxConnections", "El máximo de conexiones FTP debe estar entre 1 y 200.");
+        }
+
+        if (settings.Sftp.MaxConnections is < 1 or > 200)
+        {
+            result.Error("SftpMaxConnections", "El máximo de conexiones SFTP debe estar entre 1 y 200.");
+        }
+
+        if (settings.Sftp.IdleTimeoutSeconds is < 30 or > 86400)
+        {
+            result.Error("SftpTimeout", "El tiempo de espera SFTP debe estar entre 30 y 86400 segundos.");
+        }
+
+        if (!settings.Ftp.Enabled && !settings.Sftp.Enabled)
+        {
+            result.Warning("Enabled", "Los dos protocolos están desactivados. El servidor no aceptará conexiones.");
+        }
+
+        return result;
+    }
+
+    public static void ValidateForStart(RuntimeSettings settings, ValidationResult result)
+    {
+        if (!Directory.Exists(settings.RootFolder))
+        {
+            result.Error("RootFolder", "La carpeta raíz no existe.");
+        }
+        else if (!CanWrite(settings.RootFolder))
+        {
+            result.Error("RootFolder", "No hay permisos de escritura en la carpeta raíz.");
+        }
+
+        if (string.IsNullOrWhiteSpace(settings.Username) || settings.Password.Length < 8)
+        {
+            result.Error("Account", "La cuenta de acceso no es válida. Revisa usuario y contraseña.");
+        }
+
+        if (settings.FtpEnabled)
+        {
+            if (!NetworkUtilities.IsPortAvailable(settings.FtpPort))
+            {
+                result.Error("FtpPort", $"El puerto {settings.FtpPort} ya está ocupado por otro programa.");
+            }
+
+            if (!NetworkUtilities.IsPortRangeAvailable(settings.FtpPassivePortStart, settings.FtpPassivePortEnd))
+            {
+                result.Warning("Passive", "Algún puerto pasivo podría estar ocupado. El FTP podría fallar en modo pasivo.");
+            }
+        }
+
+        if (settings.SftpEnabled && !NetworkUtilities.IsPortAvailable(settings.SftpPort))
+        {
+            result.Error("SftpPort", $"El puerto {settings.SftpPort} ya está ocupado por otro programa.");
+        }
+    }
+
+    private static void ValidatePort(ValidationResult result, string name, bool enabled, int port)
+    {
+        if (!enabled)
+        {
+            return;
+        }
+
+        if (port is < 1 or > 65535)
+        {
+            result.Error($"{name}Port", $"El puerto {name} debe estar entre 1 y 65535.");
+        }
+        else if (port < 1024)
+        {
+            result.Warning($"{name}Port", $"El puerto {port} es menor que 1024 y puede requerir permisos de administrador.");
+        }
+    }
+
+    private static void ValidatePassiveRange(ValidationResult result, AppSettings settings)
+    {
+        var start = settings.Ftp.PassivePortStart;
+        var end = settings.Ftp.PassivePortEnd;
+
+        if (start is < 1 or > 65535 || end is < 1 or > 65535)
+        {
+            result.Error("Passive", "Los puertos pasivos deben estar entre 1 y 65535.");
+            return;
+        }
+
+        if (start >= end)
+        {
+            result.Error("Passive", "El puerto pasivo inicial debe ser menor que el final.");
+            return;
+        }
+
+        if (end - start < 9)
+        {
+            result.Warning("Passive", "Se recomiendan al menos 10 puertos pasivos para varias conexiones a la vez.");
+        }
+
+        if (settings.Ftp.Port >= start && settings.Ftp.Port <= end)
+        {
+            result.Error("Passive", "El rango pasivo no puede incluir el puerto de control FTP.");
+        }
+
+        if (settings.Sftp.Enabled && settings.Sftp.Port >= start && settings.Sftp.Port <= end)
+        {
+            result.Error("Passive", "El rango pasivo no puede incluir el puerto SFTP.");
+        }
+    }
+
+    private static bool CanWrite(string path)
+    {
+        try
+        {
+            var probe = Path.Combine(path, $".yftpd-write-test-{Guid.NewGuid():N}.tmp");
+            using (var stream = new FileStream(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose))
+            {
+                stream.WriteByte(0);
+            }
+
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+}
+
+public static class NetworkUtilities
+{
+    public static IReadOnlyList<string> GetLanIPv4Addresses()
+    {
+        try
+        {
+            var addresses = NetworkInterface.GetAllNetworkInterfaces()
+                .Where(n => n.OperationalStatus == OperationalStatus.Up)
+                .Where(n => n.NetworkInterfaceType is not NetworkInterfaceType.Loopback and not NetworkInterfaceType.Tunnel)
+                .SelectMany(n => n.GetIPProperties().UnicastAddresses)
+                .Select(a => a.Address)
+                .Where(a => a.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(a))
+                .Select(a => a.ToString())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            return addresses
+                .OrderByDescending(IsPrivate)
+                .ThenBy(a => a, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+        }
+        catch
+        {
+            return Array.Empty<string>();
+        }
+    }
+
+    public static string GetPrimaryLanAddress()
+    {
+        return GetLanIPv4Addresses().FirstOrDefault() ?? "127.0.0.1";
+    }
+
+    public static bool IsPortAvailable(int port)
+    {
+        TcpListener? listener = null;
+        try
+        {
+            listener = new TcpListener(IPAddress.Any, port);
+            listener.Server.ExclusiveAddressUse = true;
+            listener.Start();
+            return true;
+        }
+        catch (SocketException)
+        {
+            return false;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+        finally
+        {
+            try
+            {
+                listener?.Stop();
+            }
+            catch
+            {
+                // Ignorado.
+            }
+        }
+    }
+
+    public static bool IsPortRangeAvailable(int start, int end)
+    {
+        if (start < 1 || end > 65535 || start > end)
+        {
+            return false;
+        }
+
+        // Comprobar una muestra razonable evita tardar demasiado con rangos enormes.
+        var step = Math.Max(1, (end - start) / 20);
+        for (var port = start; port <= end; port += step)
+        {
+            if (!IsPortAvailable(port))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public static async Task<bool> WaitForTcpAsync(string host, int port, TimeSpan timeout, CancellationToken cancellationToken = default)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+
+        while (DateTime.UtcNow < deadline)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                using var client = new TcpClient();
+                using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                timeoutCts.CancelAfter(TimeSpan.FromMilliseconds(500));
+                await client.ConnectAsync(host, port, timeoutCts.Token).ConfigureAwait(false);
+                return true;
+            }
+            catch
+            {
+                await Task.Delay(120, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsPrivate(string address)
+    {
+        var parts = address.Split('.');
+        if (parts.Length != 4 || !int.TryParse(parts[0], out var first) || !int.TryParse(parts[1], out var second))
+        {
+            return false;
+        }
+
+        return first == 10 || (first == 192 && second == 168) || (first == 172 && second is >= 16 and <= 31);
+    }
+}

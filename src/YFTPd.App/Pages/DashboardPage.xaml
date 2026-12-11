@@ -1,0 +1,542 @@
+<Page
+    x:Class="YFTPd.App.Pages.DashboardPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:YFTPd.App.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Background="Transparent">
+
+    <ScrollViewer x:Name="PageScroll" HorizontalContentAlignment="Stretch" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <Grid
+            x:Name="PageRoot"
+            Margin="32,26,32,40"
+            HorizontalAlignment="Stretch">
+            <StackPanel Spacing="18">
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Inicio" Style="{StaticResource PageTitleStyle}" />
+                        <TextBlock
+                            Text="Comparte archivos por tu red local con FTP o SFTP, sin complicaciones."
+                            Style="{StaticResource PageSubtitleStyle}" />
+                    </StackPanel>
+                    <Button
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Click="OnRefreshClick"
+                        Style="{StaticResource IconButtonStyle}"
+                        ToolTipService.ToolTip="Actualizar estado">
+                        <FontIcon FontFamily="{StaticResource IconFont}" FontSize="15" Glyph="&#xE72C;" />
+                    </Button>
+                </Grid>
+
+                <InfoBar
+                    x:Name="MessageBar"
+                    IsOpen="False"
+                    IsClosable="True"
+                    Severity="Informational" />
+
+                <!--  Tarjeta principal  -->
+                <Border
+                    Padding="24"
+                    Background="{StaticResource AccentSurfaceBrush}"
+                    BorderThickness="0"
+                    CornerRadius="16">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Spacing="14">
+                            <StackPanel Orientation="Horizontal" Spacing="14">
+                                <Border
+                                    Width="58"
+                                    Height="58"
+                                    Background="#22FFFFFF"
+                                    CornerRadius="18">
+                                    <FontIcon
+                                        x:Name="HeroIcon"
+                                        FontFamily="{StaticResource IconFont}"
+                                        FontSize="26"
+                                        Foreground="{StaticResource AccentSurfaceForegroundBrush}"
+                                        Glyph="&#xE768;" />
+                                </Border>
+                                <StackPanel VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock
+                                        x:Name="HeroTitle"
+                                        FontSize="22"
+                                        FontWeight="SemiBold"
+                                        Foreground="{StaticResource AccentSurfaceForegroundBrush}"
+                                        Text="Listo para compartir archivos" />
+                                    <TextBlock
+                                        x:Name="HeroSubtitle"
+                                        FontSize="13"
+                                        Foreground="{StaticResource AccentSurfaceForegroundBrush}"
+                                        Opacity="0.85"
+                                        Text="FTP y SFTP · configuración local" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Button
+                                    x:Name="StartAllButton"
+                                    Padding="18,8"
+                                    AutomationProperties.Name="Iniciar servidores"
+                                    Background="{StaticResource AccentSurfaceForegroundBrush}"
+                                    BorderThickness="0"
+                                    Click="OnStartClick"
+                                    CornerRadius="8"
+                                    Foreground="{StaticResource AccentSurfaceBrush}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon FontFamily="{StaticResource IconFont}" FontSize="12" Glyph="&#xE768;" />
+                                        <TextBlock FontWeight="SemiBold" Text="Iniciar servidores" />
+                                    </StackPanel>
+                                </Button>
+                                <Button
+                                    x:Name="StopAllButton"
+                                    Padding="18,8"
+                                    AutomationProperties.Name="Detener servidores"
+                                    Background="#22FFFFFF"
+                                    BorderBrush="#66FFFFFF"
+                                    BorderThickness="1"
+                                    Click="OnStopClick"
+                                    CornerRadius="8"
+                                    Foreground="{StaticResource AccentSurfaceForegroundBrush}"
+                                    Visibility="Collapsed">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon FontFamily="{StaticResource IconFont}" FontSize="12" Glyph="&#xE71A;" />
+                                        <TextBlock FontWeight="SemiBold" Text="Detener" />
+                                    </StackPanel>
+                                </Button>
+                                <ProgressRing
+                                    x:Name="StartProgress"
+                                    Width="22"
+                                    Height="22"
+                                    VerticalAlignment="Center"
+                                    Foreground="{StaticResource AccentSurfaceForegroundBrush}"
+                                    IsActive="False"
+                                    Visibility="Collapsed" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel
+                            Grid.Column="1"
+                            MinWidth="180"
+                            VerticalAlignment="Center"
+                            Spacing="4">
+                            <TextBlock
+                                FontSize="10"
+                                FontWeight="SemiBold"
+                                Foreground="{StaticResource AccentSurfaceForegroundBrush}"
+                                Opacity="0.75"
+                                Text="DIRECCIÓN LOCAL" />
+                            <TextBlock
+                                x:Name="LanAddressText"
+                                FontSize="15"
+                                FontWeight="SemiBold"
+                                Foreground="{StaticResource AccentSurfaceForegroundBrush}"
+                                Text="—" />
+                            <TextBlock
+                                x:Name="RootPathText"
+                                MaxWidth="240"
+                                FontSize="11"
+                                Foreground="{StaticResource AccentSurfaceForegroundBrush}"
+                                Opacity="0.8"
+                                TextTrimming="CharacterEllipsis"
+                                Text="—" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!--  Estado por protocolo  -->
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Style="{StaticResource CardBorderStyle}">
+                        <StackPanel Spacing="14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border
+                                    Width="40"
+                                    Height="40"
+                                    Background="{StaticResource AccentSoftBrush}"
+                                    CornerRadius="10">
+                                    <FontIcon
+                                        FontFamily="{StaticResource IconFont}"
+                                        FontSize="18"
+                                        Foreground="{StaticResource AccentBrush}"
+                                        Glyph="&#xE774;" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="1">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Style="{StaticResource CardTitleStyle}" Text="Servidor FTP" />
+                                        <controls:HelpButton
+                                            HelpTitle="Servidor FTP"
+                                            HelpText="Protocolo clásico de transferencia de archivos. Es rápido y compatible, pero no cifra la conexión; úsalo en tu red local. Se configura en la página Servidor FTP." />
+                                    </StackPanel>
+                                    <TextBlock Style="{StaticResource MutedTextStyle}" Text="Archivos por la red local" />
+                                </StackPanel>
+                                <StackPanel
+                                    Grid.Column="2"
+                                    Orientation="Horizontal"
+                                    Spacing="6"
+                                    VerticalAlignment="Top">
+                                    <Ellipse
+                                        x:Name="FtpCardDot"
+                                        Width="7"
+                                        Height="7"
+                                        VerticalAlignment="Center"
+                                        Fill="{ThemeResource TextFillColorTertiaryBrush}" />
+                                    <TextBlock
+                                        x:Name="FtpCardStatus"
+                                        FontSize="11"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="Detenido" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Style="{StaticResource MutedTextStyle}" Text="Puerto" />
+                                    <TextBlock x:Name="FtpPortText" FontSize="18" FontWeight="SemiBold" Text="2121" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Style="{StaticResource MutedTextStyle}" Text="Conectados" />
+                                    <TextBlock x:Name="FtpConnectionsText" FontSize="18" FontWeight="SemiBold" Text="0" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Spacing="2">
+                                    <TextBlock Style="{StaticResource MutedTextStyle}" Text="Total" />
+                                    <TextBlock x:Name="FtpTotalText" FontSize="18" FontWeight="SemiBold" Text="0" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    x:Name="FtpUptimeText"
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource MutedTextStyle}"
+                                    Text="Sin actividad" />
+                                <Button
+                                    Grid.Column="1"
+                                    Padding="10,4"
+                                    Click="OnConfigureFtpClick"
+                                    Content="Configurar"
+                                    CornerRadius="6" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel Spacing="14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border
+                                    Width="40"
+                                    Height="40"
+                                    Background="{StaticResource AccentSoftBrush}"
+                                    CornerRadius="10">
+                                    <FontIcon
+                                        FontFamily="{StaticResource IconFont}"
+                                        FontSize="18"
+                                        Foreground="{StaticResource AccentBrush}"
+                                        Glyph="&#xE72E;" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="1">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Style="{StaticResource CardTitleStyle}" Text="Servidor SFTP" />
+                                        <controls:HelpButton
+                                            HelpTitle="Servidor SFTP"
+                                            HelpText="Transferencia de archivos sobre SSH. Cifra la contraseña y los datos, por lo que es la opción recomendada para internet. Se configura en la página Servidor SFTP." />
+                                    </StackPanel>
+                                    <TextBlock Style="{StaticResource MutedTextStyle}" Text="Cifrado con SSH" />
+                                </StackPanel>
+                                <StackPanel
+                                    Grid.Column="2"
+                                    Orientation="Horizontal"
+                                    Spacing="6"
+                                    VerticalAlignment="Top">
+                                    <Ellipse
+                                        x:Name="SftpCardDot"
+                                        Width="7"
+                                        Height="7"
+                                        VerticalAlignment="Center"
+                                        Fill="{ThemeResource TextFillColorTertiaryBrush}" />
+                                    <TextBlock
+                                        x:Name="SftpCardStatus"
+                                        FontSize="11"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="Detenido" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Style="{StaticResource MutedTextStyle}" Text="Puerto" />
+                                    <TextBlock x:Name="SftpPortText" FontSize="18" FontWeight="SemiBold" Text="2222" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Style="{StaticResource MutedTextStyle}" Text="Conectados" />
+                                    <TextBlock x:Name="SftpConnectionsText" FontSize="18" FontWeight="SemiBold" Text="0" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Spacing="2">
+                                    <TextBlock Style="{StaticResource MutedTextStyle}" Text="Tiempo activo" />
+                                    <TextBlock x:Name="SftpUptimeText" FontSize="18" FontWeight="SemiBold" Text="—" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource MutedTextStyle}"
+                                    Text="Ideal para internet y redes no confiables." />
+                                <Button
+                                    Grid.Column="1"
+                                    Padding="10,4"
+                                    Click="OnConfigureSftpClick"
+                                    Content="Configurar"
+                                    CornerRadius="6" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!--  Conexión  -->
+                <Border Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="14">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Style="{StaticResource CardTitleStyle}" Text="Cómo conectarte" />
+                                <controls:HelpButton
+                                    HelpTitle="Direcciones de conexión"
+                                    HelpText="Copia la dirección en FileZilla, WinSCP o tu cliente favorito. El usuario y la contraseña son los mismos para FTP y SFTP. En FTP la conexión no va cifrada; si vas a salir de tu red local, usa SFTP." />
+                            </StackPanel>
+                            <Button
+                                Grid.Column="1"
+                                Padding="10,4"
+                                Click="OnOpenRootClick"
+                                Content="Abrir carpeta"
+                                CornerRadius="6" />
+                        </Grid>
+
+                        <Border Style="{StaticResource InnerPanelStyle}">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border
+                                    Width="34"
+                                    Height="34"
+                                    Background="{StaticResource AccentSoftBrush}"
+                                    CornerRadius="8">
+                                    <FontIcon
+                                        FontFamily="{StaticResource IconFont}"
+                                        FontSize="15"
+                                        Foreground="{StaticResource AccentBrush}"
+                                        Glyph="&#xE774;" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                                    <TextBlock FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="FTP" />
+                                    <TextBlock
+                                        x:Name="FtpUriText"
+                                        FontFamily="Consolas"
+                                        FontSize="13"
+                                        IsTextSelectionEnabled="True"
+                                        Text="ftp://usuario@equipo:2121" />
+                                </StackPanel>
+                                <Button
+                                    Grid.Column="2"
+                                    Padding="10,4"
+                                    Click="OnCopyFtpUriClick"
+                                    Content="Copiar"
+                                    CornerRadius="6" />
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource InnerPanelStyle}">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border
+                                    Width="34"
+                                    Height="34"
+                                    Background="{StaticResource AccentSoftBrush}"
+                                    CornerRadius="8">
+                                    <FontIcon
+                                        FontFamily="{StaticResource IconFont}"
+                                        FontSize="15"
+                                        Foreground="{StaticResource AccentBrush}"
+                                        Glyph="&#xE72E;" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                                    <TextBlock FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="SFTP" />
+                                    <TextBlock
+                                        x:Name="SftpUriText"
+                                        FontFamily="Consolas"
+                                        FontSize="13"
+                                        IsTextSelectionEnabled="True"
+                                        Text="sftp://usuario@equipo:2222" />
+                                </StackPanel>
+                                <Button
+                                    Grid.Column="2"
+                                    Padding="10,4"
+                                    Click="OnCopySftpUriClick"
+                                    Content="Copiar"
+                                    CornerRadius="6" />
+                            </Grid>
+                        </Border>
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2">
+                                <TextBlock Style="{StaticResource MutedTextStyle}" Text="Usuario" />
+                                <TextBlock
+                                    x:Name="UsernameText"
+                                    FontFamily="Consolas"
+                                    FontSize="14"
+                                    IsTextSelectionEnabled="True"
+                                    Text="yftpd" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="2">
+                                <TextBlock Style="{StaticResource MutedTextStyle}" Text="Contraseña" />
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock
+                                        x:Name="PasswordText"
+                                        VerticalAlignment="Center"
+                                        FontFamily="Consolas"
+                                        FontSize="14"
+                                        Text="••••••••" />
+                                    <Button
+                                        x:Name="RevealPasswordButton"
+                                        Width="26"
+                                        Height="26"
+                                        Padding="0"
+                                        AutomationProperties.Name="Mostrar u ocultar contraseña"
+                                        Click="OnRevealPasswordClick"
+                                        Style="{StaticResource IconButtonStyle}"
+                                        ToolTipService.ToolTip="Mostrar u ocultar la contraseña">
+                                        <FontIcon FontFamily="{StaticResource IconFont}" FontSize="12" Glyph="&#xE7B3;" />
+                                    </Button>
+                                    <Button
+                                        Width="26"
+                                        Height="26"
+                                        Padding="0"
+                                        AutomationProperties.Name="Copiar contraseña"
+                                        Click="OnCopyPasswordClick"
+                                        Style="{StaticResource IconButtonStyle}"
+                                        ToolTipService.ToolTip="Copiar contraseña">
+                                        <FontIcon FontFamily="{StaticResource IconFont}" FontSize="12" Glyph="&#xE8C8;" />
+                                    </Button>
+                                </StackPanel>
+                            </StackPanel>
+                            <Button
+                                Grid.Column="2"
+                                VerticalAlignment="Bottom"
+                                Padding="12,6"
+                                Click="OnConfigureAccountClick"
+                                Content="Cambiar cuenta"
+                                CornerRadius="6" />
+                        </Grid>
+
+                        <InfoBar
+                            IsClosable="False"
+                            IsOpen="True"
+                            Message="El FTP no cifra la conexión. Para usar internet o una red no confiable, elige SFTP."
+                            Severity="Warning" />
+                    </StackPanel>
+                </Border>
+
+                <!--  Primeros pasos  -->
+                <Border Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Style="{StaticResource CardTitleStyle}" Text="Primeros pasos" />
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    FontSize="11"
+                                    FontWeight="SemiBold"
+                                    Foreground="{StaticResource AccentBrush}"
+                                    Text="01" />
+                                <TextBlock FontWeight="SemiBold" Text="Elige la carpeta" />
+                                <TextBlock Style="{StaticResource MutedTextStyle}" Text="Será la raíz visible para FTP y SFTP." />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="4">
+                                <TextBlock
+                                    FontSize="11"
+                                    FontWeight="SemiBold"
+                                    Foreground="{StaticResource AccentBrush}"
+                                    Text="02" />
+                                <TextBlock FontWeight="SemiBold" Text="Inicia los servidores" />
+                                <TextBlock Style="{StaticResource MutedTextStyle}" Text="Un clic y quedan disponibles en tu red." />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="4">
+                                <TextBlock
+                                    FontSize="11"
+                                    FontWeight="SemiBold"
+                                    Foreground="{StaticResource AccentBrush}"
+                                    Text="03" />
+                                <TextBlock FontWeight="SemiBold" Text="Conéctate" />
+                                <TextBlock Style="{StaticResource MutedTextStyle}" Text="Usa FileZilla, WinSCP o el explorador de Windows." />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</Page>
+
+

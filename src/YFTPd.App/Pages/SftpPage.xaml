@@ -1,0 +1,262 @@
+<Page
+    x:Class="YFTPd.App.Pages.SftpPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:YFTPd.App.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Background="Transparent">
+
+    <ScrollViewer HorizontalContentAlignment="Stretch" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <Grid Margin="32,26,32,40">
+            <StackPanel Spacing="18">
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Servidor SFTP" Style="{StaticResource PageTitleStyle}" />
+                        <TextBlock
+                            Text="Transferencia cifrada con SSH, ideal para internet."
+                            Style="{StaticResource PageSubtitleStyle}" />
+                    </StackPanel>
+                    <Button
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="Guardar configuración SFTP"
+                        Click="OnSaveClick"
+                        Style="{StaticResource BrandButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon FontFamily="{StaticResource IconFont}" FontSize="13" Glyph="&#xE74E;" />
+                            <TextBlock Text="Guardar cambios" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <InfoBar
+                    x:Name="StatusBar"
+                    IsOpen="False"
+                    IsClosable="True"
+                    Severity="Informational" />
+
+                <!--  Estado  -->
+                <Border Style="{StaticResource CardBorderStyle}">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="10">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Style="{StaticResource CardTitleStyle}" Text="Servidor SFTP" />
+                                <controls:HelpButton
+                                    HelpTitle="Servidor SFTP"
+                                    HelpText="Activa o desactiva SFTP. Es un servidor SSH con transferencia de archivos: el usuario, la contraseña y los datos viajan cifrados." />
+                            </StackPanel>
+                            <ToggleSwitch
+                                x:Name="EnabledToggle"
+                                OffContent="Deshabilitado"
+                                OnContent="Habilitado"
+                                Toggled="OnEnabledToggled" />
+                            <TextBlock
+                                Style="{StaticResource MutedTextStyle}"
+                                Text="Compatible con FileZilla, WinSCP, OpenSSH y el Explorador de Windows." />
+                        </StackPanel>
+
+                        <StackPanel
+                            Grid.Column="1"
+                            MinWidth="230"
+                            VerticalAlignment="Center"
+                            Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <Ellipse
+                                    x:Name="StatusDot"
+                                    Width="8"
+                                    Height="8"
+                                    VerticalAlignment="Center"
+                                    Fill="{ThemeResource TextFillColorTertiaryBrush}" />
+                                <TextBlock
+                                    x:Name="StatusText"
+                                    VerticalAlignment="Center"
+                                    FontSize="12"
+                                    FontWeight="SemiBold"
+                                    Text="Detenido" />
+                            </StackPanel>
+                            <TextBlock
+                                x:Name="StatusDetailText"
+                                Style="{StaticResource MutedTextStyle}"
+                                Text="Sin conexiones activas." />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button
+                                    x:Name="StartButton"
+                                    Padding="14,6"
+                                    Click="OnStartClick"
+                                    Content="Iniciar"
+                                    CornerRadius="6" />
+                                <Button
+                                    x:Name="StopButton"
+                                    Padding="14,6"
+                                    Click="OnStopClick"
+                                    Content="Detener"
+                                    CornerRadius="6"
+                                    Visibility="Collapsed" />
+                                <Button
+                                    x:Name="RestartButton"
+                                    Padding="14,6"
+                                    Click="OnRestartClick"
+                                    Content="Reiniciar"
+                                    CornerRadius="6"
+                                    Visibility="Collapsed" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!--  Conexión  -->
+                <Border Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="16">
+                        <TextBlock Style="{StaticResource CardTitleStyle}" Text="Conexión" />
+
+                        <Grid ColumnSpacing="28">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Spacing="6">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Puerto SSH" />
+                                    <controls:HelpButton
+                                        HelpTitle="Puerto SSH"
+                                        HelpText="Puerto del servidor SFTP. El valor 2222 no necesita permisos especiales; el puerto estándar de SSH es el 22." />
+                                </StackPanel>
+                                <NumberBox
+                                    x:Name="PortBox"
+                                    Width="160"
+                                    HorizontalAlignment="Left"
+                                    Maximum="65535"
+                                    Minimum="1"
+                                    SpinButtonPlacementMode="Compact" />
+                                <TextBlock Style="{StaticResource MutedTextStyle}" Text="Recomendado: 2222" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Spacing="6">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Máximo de conexiones" />
+                                    <controls:HelpButton
+                                        HelpTitle="Máximo de conexiones"
+                                        HelpText="Número máximo de clientes SFTP conectados al mismo tiempo." />
+                                </StackPanel>
+                                <NumberBox
+                                    x:Name="MaxConnectionsBox"
+                                    Width="160"
+                                    HorizontalAlignment="Left"
+                                    Maximum="200"
+                                    Minimum="1"
+                                    SpinButtonPlacementMode="Compact" />
+                                <TextBlock Style="{StaticResource MutedTextStyle}" Text="Entre 1 y 200 clientes." />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" Spacing="6">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Tiempo de espera" />
+                                    <controls:HelpButton
+                                        HelpTitle="Tiempo de espera"
+                                        HelpText="Segundos que una conexión inactiva puede permanecer abierta antes de cerrarse. 300 segundos (5 minutos) es un buen valor." />
+                                </StackPanel>
+                                <NumberBox
+                                    x:Name="IdleTimeoutBox"
+                                    Width="160"
+                                    HorizontalAlignment="Left"
+                                    Maximum="86400"
+                                    Minimum="30"
+                                    SpinButtonPlacementMode="Compact" />
+                                <TextBlock Style="{StaticResource MutedTextStyle}" Text="En segundos (30 – 86400)." />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!--  Carpeta y permisos  -->
+                <Border Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="16">
+                        <TextBlock Style="{StaticResource CardTitleStyle}" Text="Carpeta y permisos" />
+
+                        <StackPanel Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Carpeta raíz" />
+                                <controls:HelpButton
+                                    HelpTitle="Carpeta raíz"
+                                    HelpText="Es la carpeta que verán los clientes SFTP. Ningún usuario puede salir de ella. Se comparte con el servidor FTP." />
+                            </StackPanel>
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="RootFolderBox" IsReadOnly="True" />
+                                <Button
+                                    Grid.Column="1"
+                                    Padding="14,6"
+                                    Click="OnBrowseClick"
+                                    Content="Examinar…"
+                                    CornerRadius="6" />
+                            </Grid>
+                            <TextBlock Style="{StaticResource MutedTextStyle}" Text="Se comparte con el servidor FTP." />
+                        </StackPanel>
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Solo lectura" />
+                                    <controls:HelpButton
+                                        HelpTitle="Solo lectura"
+                                        HelpText="Impide subir, borrar, renombrar o crear carpetas. Los clientes solo pueden descargar y listar. Se aplica a FTP y SFTP." />
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource MutedTextStyle}" Text="Protege los archivos frente a cambios accidentales." />
+                            </StackPanel>
+                            <ToggleSwitch
+                                x:Name="ReadOnlyToggle"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                OffContent="No"
+                                OnContent="Sí" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!--  Cifrado  -->
+                <Border Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="12">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Style="{StaticResource CardTitleStyle}" Text="Cifrado y clave del servidor" />
+                            <controls:HelpButton
+                                HelpTitle="Clave de host"
+                                HelpText="Es la identidad criptográfica del servidor. Los clientes pueden recordarla para detectar si alguien intenta suplantar tu servidor. Se guarda en la carpeta de datos de YFTPd y no se comparte." />
+                        </StackPanel>
+                        <InfoBar
+                            IsClosable="False"
+                            IsOpen="True"
+                            Message="SFTP usa SSH: la contraseña y los archivos viajan cifrados. Es la opción recomendada para internet."
+                            Severity="Success" />
+                        <TextBlock Style="{StaticResource MutedTextStyle}" Text="La clave de host se guarda en la carpeta de datos de YFTPd y se reutiliza en cada inicio." />
+                        <Button
+                            HorizontalAlignment="Left"
+                            Padding="12,6"
+                            Click="OnGoToFtpClick"
+                            Content="Configurar FTP"
+                            CornerRadius="6" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</Page>

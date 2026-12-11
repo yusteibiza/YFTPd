@@ -1,0 +1,28 @@
+<UserControl
+    x:Class="YFTPd.App.Controls.HelpButton"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+    <Button
+        x:Name="HelpRoot"
+        Width="26"
+        Height="26"
+        MinWidth="0"
+        MinHeight="0"
+        Padding="0"
+        Background="Transparent"
+        BorderThickness="0"
+        CornerRadius="13"
+        Click="OnClick"
+        ToolTipService.ToolTip="Ayuda"
+        AutomationProperties.Name="Ayuda"
+        AutomationProperties.HelpText="Muestra una explicación de esta opción">
+        <FontIcon
+            FontFamily="{StaticResource IconFont}"
+            FontSize="13"
+            Glyph="&#xE946;"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+    </Button>
+</UserControl>

@@ -1,0 +1,197 @@
+<Page
+    x:Class="YFTPd.App.Pages.AccountPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:YFTPd.App.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Background="Transparent">
+
+    <ScrollViewer HorizontalContentAlignment="Stretch" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <Grid Margin="32,26,32,40">
+            <StackPanel Spacing="18">
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Cuenta y permisos" Style="{StaticResource PageTitleStyle}" />
+                        <TextBlock
+                            Text="Un único usuario para entrar por FTP y SFTP."
+                            Style="{StaticResource PageSubtitleStyle}" />
+                    </StackPanel>
+                    <Button
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="Guardar cuenta y permisos"
+                        Click="OnSaveClick"
+                        Style="{StaticResource BrandButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon FontFamily="{StaticResource IconFont}" FontSize="13" Glyph="&#xE74E;" />
+                            <TextBlock Text="Guardar cambios" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <InfoBar
+                    x:Name="StatusBar"
+                    IsOpen="False"
+                    IsClosable="True"
+                    Severity="Informational" />
+
+                <!--  Credenciales  -->
+                <Border Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="16">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Style="{StaticResource CardTitleStyle}" Text="Credenciales de acceso" />
+                                <controls:HelpButton
+                                    HelpTitle="Credenciales"
+                                    HelpText="El mismo usuario y contraseña se usan para FTP y SFTP. Elige una contraseña larga y no la compartas con personas en las que no confíes." />
+                            </StackPanel>
+                            <Border
+                                Grid.Column="1"
+                                Padding="10,4"
+                                Background="{StaticResource AccentSoftBrush}"
+                                CornerRadius="12">
+                                <TextBlock
+                                    FontSize="11"
+                                    FontWeight="SemiBold"
+                                    Foreground="{StaticResource AccentBrush}"
+                                    Text="FTP + SFTP" />
+                            </Border>
+                        </Grid>
+
+                        <Grid ColumnSpacing="20">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Spacing="6">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Nombre de usuario" />
+                                    <controls:HelpButton
+                                        HelpTitle="Nombre de usuario"
+                                        HelpText="Es el usuario que escribirás en el cliente FTP o SFTP. Puede tener letras, números, punto, guion y guion bajo; hasta 32 caracteres." />
+                                </StackPanel>
+                                <TextBox x:Name="UsernameBox" MaxLength="32" PlaceholderText="yftpd" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Spacing="6">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Contraseña" />
+                                    <controls:HelpButton
+                                        HelpTitle="Contraseña"
+                                        HelpText="Mínimo 8 caracteres. Se guarda cifrada con DPAPI y solo tu usuario de Windows puede descifrarla. Si la cambias, reinicia los servidores." />
+                                </StackPanel>
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <PasswordBox
+                                        x:Name="PasswordInput"
+                                        PasswordRevealMode="Peek"
+                                        PlaceholderText="Mínimo 8 caracteres" />
+                                    <Button
+                                        Grid.Column="1"
+                                        Padding="10,6"
+                                        AutomationProperties.Name="Generar contraseña"
+                                        Click="OnGeneratePasswordClick"
+                                        CornerRadius="6"
+                                        ToolTipService.ToolTip="Generar una contraseña segura">
+                                        <FontIcon FontFamily="{StaticResource IconFont}" FontSize="13" Glyph="&#xE8D7;" />
+                                    </Button>
+                                    <Button
+                                        Grid.Column="2"
+                                        Padding="10,6"
+                                        AutomationProperties.Name="Copiar contraseña"
+                                        Click="OnCopyPasswordClick"
+                                        CornerRadius="6"
+                                        ToolTipService.ToolTip="Copiar la contraseña">
+                                        <FontIcon FontFamily="{StaticResource IconFont}" FontSize="13" Glyph="&#xE8C8;" />
+                                    </Button>
+                                </Grid>
+                                <TextBlock Style="{StaticResource MutedTextStyle}" Text="Mantén pulsado el ojo del campo para verla." />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!--  Permisos  -->
+                <Border Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="16">
+                        <TextBlock Style="{StaticResource CardTitleStyle}" Text="Permisos" />
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Solo lectura" />
+                                    <controls:HelpButton
+                                        HelpTitle="Solo lectura"
+                                        HelpText="Con esta opción activa, los clientes pueden ver y descargar archivos, pero no subirlos, borrarlos, renombrarlos ni crear carpetas. Se aplica a FTP y SFTP." />
+                                </StackPanel>
+                                <TextBlock
+                                    Style="{StaticResource MutedTextStyle}"
+                                    Text="Recomendado cuando solo quieres compartir archivos para consulta." />
+                            </StackPanel>
+                            <ToggleSwitch
+                                x:Name="ReadOnlyToggle"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                OffContent="No"
+                                OnContent="Sí" />
+                        </Grid>
+
+                        <Border Style="{StaticResource InnerPanelStyle}">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon
+                                    FontFamily="{StaticResource IconFont}"
+                                    FontSize="18"
+                                    Foreground="{StaticResource AccentBrush}"
+                                    Glyph="&#xE72E;" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource MutedTextStyle}"
+                                    Text="La carpeta raíz y el modo de solo lectura son compartidos por los dos protocolos." />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!--  Seguridad  -->
+                <Border Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Style="{StaticResource CardTitleStyle}" Text="Cómo se guarda" />
+                        <InfoBar
+                            IsClosable="False"
+                            IsOpen="True"
+                            Message="La contraseña se guarda cifrada con DPAPI en este equipo. No se envía a ningún servidor ni se escribe en los registros."
+                            Severity="Success" />
+                        <TextBlock
+                            Style="{StaticResource MutedTextStyle}"
+                            Text="Si olvidas la contraseña, puedes generar una nueva desde aquí. Los clientes que ya estén conectados tendrán que volver a entrar." />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</Page>

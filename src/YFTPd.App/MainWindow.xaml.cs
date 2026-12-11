@@ -1,0 +1,291 @@
+using System.Runtime.InteropServices;
+using Microsoft.UI.Composition.SystemBackdrops;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Windows.Graphics;
+using WinRT.Interop;
+using YFTPd.App.Pages;
+using YFTPd.Core.Models;
+
+namespace YFTPd.App;
+
+public sealed partial class MainWindow : Window
+{
+    private const uint SwpNoSize = 0x0001;
+    private const uint SwpNoMove = 0x0002;
+    private const uint SwpNoActivate = 0x0010;
+    private static readonly IntPtr HwndNotTopmost = new(-2);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
+
+    private bool _navigating;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+
+        Title = "YFTPd — Servidor FTP y SFTP";
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(AppTitleBar);
+        TrySetIcon();
+        TrySetBackdrop();
+
+        AppWindow.Resize(new SizeInt32(1875, 1225));
+        CenterWindow();
+
+        RootGrid.Loaded += OnRootLoaded;
+        RootGrid.ActualThemeChanged += OnActualThemeChanged;
+        Closed += OnClosed;
+
+        App.Instance.Servers.StatusChanged += OnServerStatusChanged;
+        ContentFrame.Navigated += OnContentFrameNavigated;
+    }
+
+    public string CurrentTag { get; private set; } = "dashboard";
+
+    public void NavigateTo(string tag)
+    {
+        CurrentTag = tag;
+
+        var item = FindNavigationItem(tag);
+        if (item is not null && !ReferenceEquals(NavView.SelectedItem, item))
+        {
+            NavView.SelectedItem = item;
+            return;
+        }
+
+        NavigateCore(tag);
+    }
+
+    private void OnRootLoaded(object sender, RoutedEventArgs e)
+    {
+        ClearAlwaysOnTop();
+        App.Instance.Theme.ApplyToWindow(this);
+        RefreshThemeIcon();
+        NavigateTo(CurrentTag);
+        ApplyLocalization();
+        UpdateServerStatus();
+    }
+
+    private void ClearAlwaysOnTop()
+    {
+        try
+        {
+            var hwnd = WindowNative.GetWindowHandle(this);
+            if (hwnd != IntPtr.Zero)
+            {
+                SetWindowPos(hwnd, HwndNotTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
+            }
+        }
+        catch
+        {
+            // Si la API no está disponible, la ventana sigue funcionando.
+        }
+    }
+
+    private void OnContentFrameNavigated(object sender, Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
+    {
+        if (e.Content is FrameworkElement page)
+        {
+            page.Loaded += OnPageLoaded;
+        }
+
+        ApplyLocalization();
+    }
+
+    private void OnPageLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is DependencyObject page)
+        {
+            App.Instance.Localization.Apply(page);
+        }
+    }
+
+    public void ApplyLocalization()
+    {
+        Title = App.Instance.Localization.Translate("YFTPd — Servidor FTP y SFTP");
+        App.Instance.Localization.Apply(RootGrid);
+        if (ContentFrame.Content is DependencyObject page)
+        {
+            App.Instance.Localization.Apply(page);
+        }
+
+        UpdateServerStatus();
+    }
+
+    public void RefreshAccent()
+    {
+        if (Application.Current.Resources.TryGetValue("AccentBrush", out var value) && value is Brush accent)
+        {
+            BrandIcon.Background = accent;
+        }
+    }
+
+    private void OnActualThemeChanged(FrameworkElement sender, object args)
+    {
+        App.Instance.Theme.UpdateTitleBar(this, App.Instance.Theme.IsEffectivelyDark(RootGrid));
+        RefreshThemeIcon();
+    }
+
+    private void OnNavigationSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    {
+        if (args.SelectedItemContainer is NavigationViewItem { Tag: string tag })
+        {
+            NavigateCore(tag);
+        }
+    }
+
+    private void NavigateCore(string tag)
+    {
+        if (_navigating)
+        {
+            return;
+        }
+
+        var pageType = tag switch
+        {
+            "ftp" => typeof(FtpPage),
+            "sftp" => typeof(SftpPage),
+            "account" => typeof(AccountPage),
+            "logs" => typeof(LogsPage),
+            "settings" => typeof(SettingsPage),
+            _ => typeof(DashboardPage),
+        };
+
+        CurrentTag = tag;
+
+        if (ContentFrame.CurrentSourcePageType == pageType)
+        {
+            return;
+        }
+
+        _navigating = true;
+        try
+        {
+            ContentFrame.Navigate(pageType);
+        }
+        finally
+        {
+            _navigating = false;
+        }
+    }
+
+    private NavigationViewItem? FindNavigationItem(string tag)
+    {
+        return NavView.MenuItems
+            .OfType<NavigationViewItem>()
+            .Concat(NavView.FooterMenuItems.OfType<NavigationViewItem>())
+            .FirstOrDefault(item => string.Equals(item.Tag as string, tag, StringComparison.Ordinal));
+    }
+
+    private void OnThemeButtonClick(object sender, RoutedEventArgs e)
+    {
+        App.Instance.Theme.ToggleLightDark(this);
+        RefreshThemeIcon();
+    }
+
+    public void RefreshThemeIcon()
+    {
+        ThemeIcon.Glyph = App.Instance.Theme.IsEffectivelyDark(RootGrid) ? "\uE706" : "\uE708";
+    }
+
+    private void OnServerStatusChanged()
+    {
+        DispatcherQueue.TryEnqueue(UpdateServerStatus);
+    }
+
+    private void UpdateServerStatus()
+    {
+        var snapshot = App.Instance.Servers.GetSnapshot();
+        var success = (Brush)Application.Current.Resources["SystemFillColorSuccessBrush"];
+        var critical = (Brush)Application.Current.Resources["SystemFillColorCriticalBrush"];
+        var muted = (Brush)Application.Current.Resources["TextFillColorTertiaryBrush"];
+
+        FtpStatusDot.Fill = snapshot.Ftp.IsRunning ? success : snapshot.Ftp.Error is not null ? critical : muted;
+        SftpStatusDot.Fill = snapshot.Sftp.IsRunning ? success : snapshot.Sftp.Error is not null ? critical : muted;
+
+        var ftpText = snapshot.Ftp.IsRunning
+            ? App.Instance.Localization.Translate("FTP activo")
+            : App.Instance.Localization.Translate("FTP detenido");
+        var sftpText = snapshot.Sftp.IsRunning
+            ? App.Instance.Localization.Translate("SFTP activo")
+            : App.Instance.Localization.Translate("SFTP detenido");
+        var summary = snapshot.AnyRunning
+            ? $"{ftpText} · {sftpText}"
+            : App.Instance.Localization.Translate("Servidores detenidos");
+
+        ToolTipService.SetToolTip(StatusPill, summary);
+        PaneStatusText.Text = snapshot.AnyRunning
+            ? summary
+            : App.Instance.Localization.Translate("Detenidos");
+        PaneStatusDot.Fill = snapshot.AnyRunning
+            ? success
+            : snapshot.Ftp.Error is not null || snapshot.Sftp.Error is not null ? critical : muted;
+    }
+
+    private void OnClosed(object sender, WindowEventArgs args)
+    {
+        App.Instance.Servers.StatusChanged -= OnServerStatusChanged;
+        _ = App.Instance.HandleWindowClosedAsync(this);
+    }
+
+    private void TrySetIcon()
+    {
+        try
+        {
+            var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
+            if (File.Exists(iconPath))
+            {
+                AppWindow.SetIcon(iconPath);
+            }
+        }
+        catch
+        {
+            // El icono es opcional.
+        }
+    }
+
+    private void TrySetBackdrop()
+    {
+        try
+        {
+            if (MicaController.IsSupported())
+            {
+                SystemBackdrop = new MicaBackdrop();
+            }
+            else if (DesktopAcrylicController.IsSupported())
+            {
+                SystemBackdrop = new DesktopAcrylicBackdrop();
+            }
+            else
+            {
+                RootGrid.Background = (Brush)Application.Current.Resources["ApplicationPageBackgroundThemeBrush"];
+            }
+        }
+        catch
+        {
+            RootGrid.Background = (Brush)Application.Current.Resources["ApplicationPageBackgroundThemeBrush"];
+        }
+    }
+
+    private void CenterWindow()
+    {
+        try
+        {
+            var display = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
+            var work = display.WorkArea;
+            var width = 1875;
+            var height = 1225;
+            var x = work.X + Math.Max(0, (work.Width - width) / 2);
+            var y = work.Y + Math.Max(0, (work.Height - height) / 2);
+            AppWindow.MoveAndResize(new RectInt32(x, y, width, height));
+        }
+        catch
+        {
+            // Si falla el centrado, la ventana sigue siendo usable.
+        }
+    }
+}
