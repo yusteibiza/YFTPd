@@ -228,11 +228,6 @@ public sealed partial class FtpPage : Page
 
     private void RefreshStatus()
     {
-        if (!IsLoaded)
-        {
-            return;
-        }
-
         var snapshot = App.Instance.Servers.GetSnapshot();
         var settings = App.Instance.Settings.Current;
         var running = snapshot.Ftp.IsRunning;
