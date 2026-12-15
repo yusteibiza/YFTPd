@@ -156,6 +156,8 @@ public sealed class ServerManager : IAsyncDisposable
                 options.PasvMaxPort = settings.FtpPassivePortEnd;
             });
             collection.AddFtpServer(builder => builder.UseDotNetFileSystem());
+            collection.RemoveAll<IPasvListenerFactory>();
+            collection.AddSingleton<IPasvListenerFactory, AnyInterfacePasvListenerFactory>();
             collection.RemoveAll<IMembershipProvider>();
             collection.AddSingleton<IMembershipProvider>(new MultiUserMembershipProvider(users));
 

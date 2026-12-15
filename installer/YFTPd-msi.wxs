@@ -3,7 +3,7 @@
   <Package
       Name="YFTPd"
       Manufacturer="YFTPd"
-      Version="1.0.2"
+      Version="1.0.3"
       UpgradeCode="94584123-78CC-4BF4-B96F-9A4C9124F893"
       Scope="perUser"
       Compressed="yes">
