@@ -1,5 +1,5 @@
 #define MyAppName "YFTPd"
-#define MyAppVersion "1.0.9"
+#define MyAppVersion "1.1.0"
 #define MyAppPublisher "YFTPd"
 #define MyAppExeName "YFTPd.exe"
 
@@ -9,7 +9,7 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-VersionInfoVersion=1.0.9.0
+VersionInfoVersion=1.1.0.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription=Instalador de YFTPd para Windows
 VersionInfoProductName={#MyAppName}
@@ -17,8 +17,7 @@ VersionInfoProductVersion={#MyAppVersion}
 DefaultDirName={autopf}\YFTPd
 DefaultGroupName=YFTPd
 DisableProgramGroupPage=yes
-PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=dialog
+PrivilegesRequired=admin
 OutputDir=..\build
 OutputBaseFilename=YFTPd-Setup-x64
 SetupIconFile=..\src\YFTPd.App\Assets\AppIcon.ico

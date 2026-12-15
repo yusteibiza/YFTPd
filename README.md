@@ -124,7 +124,7 @@ Usa el usuario y la contraseña de **Cuenta y permisos**. Los botones de copiar 
 
 ### Instalación
 
-Para instalar, usa `Instalar YFTPd.cmd`: pregunta si quieres instalar para todos los usuarios o solo para el usuario actual, pregunta también si quieres un acceso directo en el escritorio y lanza el MSI sin que SmartScreen bloquee la instalación. Para todos los usuarios se instala en `C:\Program Files\YFTPd` y Windows pedirá permisos de administrador. El instalador EXE clásico también muestra la elección de usuario y la casilla del acceso directo.
+Para instalar, usa `Instalar YFTPd.cmd`: el instalador pide permisos de administrador (UAC), pregunta si quieres instalar para todos los usuarios o solo para el usuario actual, pregunta también si quieres un acceso directo en el escritorio y lanza el MSI sin que SmartScreen bloquee la instalación. Para todos los usuarios se instala en `C:\Program Files\YFTPd`. El instalador EXE clásico también exige administrador y muestra la casilla del acceso directo.
 
 ### Tarjeta de red
 
