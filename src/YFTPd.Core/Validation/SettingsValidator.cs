@@ -14,39 +14,63 @@ public static partial class SettingsValidator
     public static ValidationResult Validate(AppSettings settings)
     {
         var result = new ValidationResult();
+        var users = settings.Users.Count > 0
+            ? settings.Users
+            : new List<UserAccountSettings>
+            {
+                new()
+                {
+                    Username = settings.Username,
+                    Password = settings.Password,
+                    RootFolder = settings.RootFolder,
+                    ReadOnly = settings.ReadOnly,
+                },
+            };
 
-        if (string.IsNullOrWhiteSpace(settings.RootFolder))
+        if (users.All(user => !user.Enabled))
         {
-            result.Error("RootFolder", "Elige una carpeta raíz.");
+            result.Error("Users", "Debe haber al menos un usuario habilitado.");
         }
-        else
+
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var user in users.Where(user => user.Enabled))
         {
+            if (!UsernameRegex().IsMatch(user.Username ?? string.Empty))
+            {
+                result.Error("Username", "Cada usuario debe tener entre 1 y 32 caracteres: letras, números, punto, guion o guion bajo.");
+            }
+            else if (!names.Add(user.Username))
+            {
+                result.Error("Username", $"El usuario '{user.Username}' está repetido. Usa nombres distintos.");
+            }
+
+            if ((user.Password ?? string.Empty).Length < 8)
+            {
+                result.Error("Password", $"La contraseña de '{user.Username}' debe tener al menos 8 caracteres.");
+            }
+
+            if (string.IsNullOrWhiteSpace(user.RootFolder))
+            {
+                result.Error("RootFolder", $"Elige una carpeta raíz para '{user.Username}'.");
+                continue;
+            }
+
             try
             {
-                var full = Path.GetFullPath(settings.RootFolder);
+                var full = Path.GetFullPath(user.RootFolder);
                 if (!Directory.Exists(full))
                 {
-                    result.Warning("RootFolder", "La carpeta raíz todavía no existe. Se creará al guardar.");
+                    result.Warning("RootFolder", $"La carpeta raíz de '{user.Username}' todavía no existe. Se creará al guardar.");
                 }
-                else if (!CanWrite(full))
+                else if (!user.ReadOnly && !CanWrite(full))
                 {
-                    result.Error("RootFolder", "No hay permisos de escritura en la carpeta raíz.");
+                    result.Warning("RootFolder", $"No hay permisos de escritura en la carpeta raíz de '{user.Username}'. Puedes guardar el usuario, pero los servidores no podrán usarla hasta corregirlo.");
                 }
             }
             catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
             {
-                result.Error("RootFolder", "La ruta de la carpeta raíz no es válida.");
+                result.Error("RootFolder", $"La ruta de la carpeta raíz de '{user.Username}' no es válida.");
             }
-        }
-
-        if (!UsernameRegex().IsMatch(settings.Username ?? string.Empty))
-        {
-            result.Error("Username", "El usuario debe tener entre 1 y 32 caracteres: letras, números, punto, guion o guion bajo.");
-        }
-
-        if ((settings.Password ?? string.Empty).Length < 8)
-        {
-            result.Error("Password", "La contraseña debe tener al menos 8 caracteres.");
         }
 
         ValidatePort(result, "FTP", settings.Ftp.Enabled, settings.Ftp.Port);
@@ -87,18 +111,27 @@ public static partial class SettingsValidator
 
     public static void ValidateForStart(RuntimeSettings settings, ValidationResult result)
     {
-        if (!Directory.Exists(settings.RootFolder))
+        var users = settings.EffectiveUsers;
+        if (users.Count == 0)
         {
-            result.Error("RootFolder", "La carpeta raíz no existe.");
-        }
-        else if (!CanWrite(settings.RootFolder))
-        {
-            result.Error("RootFolder", "No hay permisos de escritura en la carpeta raíz.");
+            result.Error("Account", "No hay ningún usuario habilitado. Añade uno en Cuenta y permisos.");
         }
 
-        if (string.IsNullOrWhiteSpace(settings.Username) || settings.Password.Length < 8)
+        foreach (var user in users)
         {
-            result.Error("Account", "La cuenta de acceso no es válida. Revisa usuario y contraseña.");
+            if (string.IsNullOrWhiteSpace(user.Username) || user.Password.Length < 8)
+            {
+                result.Error("Account", $"La cuenta '{user.Username}' no es válida. Revisa usuario y contraseña.");
+            }
+
+            if (!Directory.Exists(user.RootFolder))
+            {
+                result.Error("RootFolder", $"La carpeta raíz de '{user.Username}' no existe.");
+            }
+            else if (!user.ReadOnly && !CanWrite(user.RootFolder))
+            {
+                result.Error("RootFolder", $"No hay permisos de escritura en la carpeta raíz de '{user.Username}'.");
+            }
         }
 
         if (settings.FtpEnabled)

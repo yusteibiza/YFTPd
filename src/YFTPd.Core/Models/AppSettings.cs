@@ -8,8 +8,9 @@ namespace YFTPd.Core.Models;
 /// </summary>
 public sealed class AppSettings
 {
-    public int SchemaVersion { get; set; } = 1;
+    public int SchemaVersion { get; set; } = 2;
 
+    /// <summary>Campos heredados de la versión de una sola cuenta; se migran a <see cref="Users"/>.</summary>
     public string RootFolder { get; set; } = DefaultRootFolder;
 
     public string Username { get; set; } = "yftpd";
@@ -22,7 +23,13 @@ public sealed class AppSettings
 
     public bool ReadOnly { get; set; }
 
+    public List<UserAccountSettings> Users { get; set; } = new();
+
     public bool StartServersOnLaunch { get; set; }
+
+    public bool MinimizeToTray { get; set; }
+
+    public bool CloseToTray { get; set; }
 
     public FtpSettings Ftp { get; set; } = new();
 
@@ -43,10 +50,55 @@ public sealed class AppSettings
             PasswordProtected = PasswordProtected,
             Password = Password,
             ReadOnly = ReadOnly,
+            Users = Users.Select(user => user.Clone()).ToList(),
             StartServersOnLaunch = StartServersOnLaunch,
+            MinimizeToTray = MinimizeToTray,
+            CloseToTray = CloseToTray,
             Ftp = Ftp.Clone(),
             Sftp = Sftp.Clone(),
             Appearance = Appearance.Clone(),
+        };
+    }
+}
+
+/// <summary>
+/// Cuenta independiente. Cada usuario tiene su propia contraseña, carpeta raíz
+/// y permiso de solo lectura.
+/// </summary>
+public sealed class UserAccountSettings
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+
+    public string Username { get; set; } = "yftpd";
+
+    public string PasswordProtected { get; set; } = string.Empty;
+
+    [JsonIgnore]
+    public string Password { get; set; } = string.Empty;
+
+    public string RootFolder { get; set; } = AppSettings.DefaultRootFolder;
+
+    public bool ReadOnly { get; set; }
+
+    public bool Enabled { get; set; } = true;
+
+    [JsonIgnore]
+    public string AccessLabel => ReadOnly ? "Solo lectura" : "Lectura y escritura";
+
+    [JsonIgnore]
+    public string EnabledLabel => Enabled ? "Activo" : "Desactivado";
+
+    public UserAccountSettings Clone()
+    {
+        return new UserAccountSettings
+        {
+            Id = Id,
+            Username = Username,
+            PasswordProtected = PasswordProtected,
+            Password = Password,
+            RootFolder = RootFolder,
+            ReadOnly = ReadOnly,
+            Enabled = Enabled,
         };
     }
 }

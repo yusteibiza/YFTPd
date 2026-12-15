@@ -236,6 +236,119 @@ catch (Exception ex)
     Print("  [FALLO] Excepción en la prueba de clave pública: " + ex);
 }
 
+Print("== Varios usuarios con carpetas raíz distintas ==");
+await manager.StopAllAsync();
+var dataRoot2 = Path.Combine(testRoot, "data-otro");
+Directory.CreateDirectory(dataRoot2);
+var multiRuntime = runtime with
+{
+    Users = new[]
+    {
+        new RuntimeUser("tester", "SuperSecret123", dataRoot, false),
+        new RuntimeUser("otro", "OtraClave456", dataRoot2, false),
+    },
+};
+var multiStart = await manager.StartEnabledAsync(multiRuntime);
+Check(multiStart.Success, "Los servidores arrancan con dos usuarios.");
+
+try
+{
+    using var ftpTester = new FtpTestClient("127.0.0.1", ftpPort);
+    Check(ftpTester.ConnectAndLogin("tester", "SuperSecret123"), "Login FTP del primer usuario.");
+    Check(ftpTester.Upload("solo-tester.txt", Encoding.UTF8.GetBytes("tester")), "El primer usuario sube a su carpeta.");
+    ftpTester.Quit();
+
+    using var ftpOtro = new FtpTestClient("127.0.0.1", ftpPort);
+    Check(ftpOtro.ConnectAndLogin("otro", "OtraClave456"), "Login FTP del segundo usuario.");
+    Check(!ftpOtro.List().Contains("solo-tester.txt", StringComparison.OrdinalIgnoreCase), "El segundo usuario no ve la carpeta del primero.");
+    Check(ftpOtro.Upload("solo-otro.txt", Encoding.UTF8.GetBytes("otro")), "El segundo usuario sube a su propia carpeta.");
+    ftpOtro.Quit();
+
+    Check(File.Exists(Path.Combine(dataRoot, "solo-tester.txt")), "El archivo del primer usuario está en su raíz.");
+    Check(File.Exists(Path.Combine(dataRoot2, "solo-otro.txt")), "El archivo del segundo usuario está en su raíz.");
+    Check(!File.Exists(Path.Combine(dataRoot, "solo-otro.txt")), "El segundo usuario no escribió en la raíz del primero.");
+}
+catch (Exception ex)
+{
+    failures.Add("Varios usuarios FTP: " + ex.Message);
+    Print("  [FALLO] Excepción FTP multiusuario: " + ex);
+}
+
+try
+{
+    using var sftpOtro = new SftpClient("127.0.0.1", sftpPort, "otro", "OtraClave456");
+    sftpOtro.Connect();
+    Check(!sftpOtro.Exists("/solo-tester.txt"), "El segundo usuario SFTP no ve el archivo del primero.");
+    using (var upload = new MemoryStream(Encoding.UTF8.GetBytes("otro sfpt")))
+    {
+        sftpOtro.UploadFile(upload, "/solo-otro-sftp.txt", canOverride: true);
+    }
+
+    Check(sftpOtro.Exists("/solo-otro-sftp.txt"), "El segundo usuario SFTP sube a su carpeta.");
+    sftpOtro.Disconnect();
+
+    using var sftpTester = new SftpClient("127.0.0.1", sftpPort, "tester", "SuperSecret123");
+    sftpTester.Connect();
+    Check(!sftpTester.Exists("/solo-otro-sftp.txt"), "El primer usuario SFTP no ve el archivo del segundo.");
+    sftpTester.Disconnect();
+}
+catch (Exception ex)
+{
+    failures.Add("Varios usuarios SFTP: " + ex.Message);
+    Print("  [FALLO] Excepción SFTP multiusuario: " + ex);
+}
+
+Print("== Permisos de solo lectura por usuario ==");
+await manager.StopAllAsync();
+var perUserReadOnly = multiRuntime with
+{
+    Users = new[]
+    {
+        new RuntimeUser("tester", "SuperSecret123", dataRoot, false),
+        new RuntimeUser("otro", "OtraClave456", dataRoot2, true),
+    },
+};
+var perUserStart = await manager.StartEnabledAsync(perUserReadOnly);
+Check(perUserStart.Success, "Los servidores arrancan con permisos distintos por usuario.");
+
+try
+{
+    using var ftpOtro = new FtpTestClient("127.0.0.1", ftpPort);
+    Check(ftpOtro.ConnectAndLogin("otro", "OtraClave456"), "Login FTP del usuario de solo lectura.");
+    Check(!ftpOtro.TryUpload("no-permitido.txt", Encoding.UTF8.GetBytes("x")), "FTP aplica solo lectura a ese usuario.");
+    ftpOtro.Quit();
+    Check(!File.Exists(Path.Combine(dataRoot2, "no-permitido.txt")), "El archivo rechazado no se escribió en su raíz.");
+}
+catch (Exception ex)
+{
+    failures.Add("Solo lectura por usuario FTP: " + ex.Message);
+    Print("  [FALLO] Excepción FTP de solo lectura por usuario: " + ex);
+}
+
+try
+{
+    using var sftpOtro = new SftpClient("127.0.0.1", sftpPort, "otro", "OtraClave456");
+    sftpOtro.Connect();
+    var denied = false;
+    try
+    {
+        using var upload = new MemoryStream(Encoding.UTF8.GetBytes("x"));
+        sftpOtro.UploadFile(upload, "/no-permitido-sftp.txt", canOverride: true);
+    }
+    catch
+    {
+        denied = true;
+    }
+
+    Check(denied, "SFTP aplica solo lectura solo a ese usuario.");
+    sftpOtro.Disconnect();
+}
+catch (Exception ex)
+{
+    failures.Add("Solo lectura por usuario SFTP: " + ex.Message);
+    Print("  [FALLO] Excepción SFTP de solo lectura por usuario: " + ex);
+}
+
 Print("== Modo de solo lectura ==");
 await manager.StopAllAsync();
 var readOnlyRuntime = runtime with { ReadOnly = true, FtpPort = ftpPort, SftpPort = sftpPort };

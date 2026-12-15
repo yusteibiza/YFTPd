@@ -17,6 +17,18 @@
             <SolidColorBrush x:Key="AccentSurfaceBrush" Color="#1D4ED8" />
             <SolidColorBrush x:Key="AccentSurfaceForegroundBrush" Color="#FFFFFF" />
 
+            <!-- Los controles estándar usan estos alias del brush mutable. -->
+            <StaticResource x:Key="AccentFillColorDefaultBrush" ResourceKey="AccentBrush" />
+            <StaticResource x:Key="AccentFillColorSecondaryBrush" ResourceKey="AccentBrush" />
+            <StaticResource x:Key="AccentFillColorTertiaryBrush" ResourceKey="AccentBrush" />
+            <StaticResource x:Key="AccentFillColorSelectedTextBackgroundBrush" ResourceKey="AccentBrush" />
+            <StaticResource x:Key="SystemControlHighlightAccentBrush" ResourceKey="AccentBrush" />
+            <StaticResource x:Key="TextOnAccentFillColorDefaultBrush" ResourceKey="AccentForegroundBrush" />
+            <StaticResource x:Key="TextOnAccentFillColorSecondaryBrush" ResourceKey="AccentForegroundBrush" />
+            <StaticResource x:Key="TextOnAccentFillColorDisabledBrush" ResourceKey="AccentForegroundBrush" />
+            <StaticResource x:Key="TextControlSelectionHighlightColor" ResourceKey="AccentBrush" />
+            <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="AccentBrush" />
+
             <Style x:Key="PageTitleStyle" TargetType="TextBlock">
                 <Setter Property="FontSize" Value="30" />
                 <Setter Property="FontWeight" Value="SemiBold" />
@@ -83,6 +95,14 @@
                 <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource SystemFillColorCriticalBrush}" />
                 <Setter Property="Background" Value="Transparent" />
+            </Style>
+
+            <Style x:Key="SubtleDangerButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Padding" Value="10,6" />
+                <Setter Property="CornerRadius" Value="6" />
             </Style>
 
             <Style x:Key="BrandButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">

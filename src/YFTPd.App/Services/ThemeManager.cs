@@ -37,47 +37,48 @@ public sealed class ThemeManager
 
     public bool SystemIsDark => Application.Current.RequestedTheme == ApplicationTheme.Dark;
 
-    public void ApplyAccent(bool isDark, bool includeSystemAccent = false)
+    public void ApplyAccent(bool isDark, bool includeSystemAccent = false, bool includeColorResources = false)
     {
         var option = AccentPalette.Get(_settings.Current.Appearance.Accent);
 
-        // Los brushes propios se pueden actualizar en caliente.
         var accent = option.Light;
         var foreground = AccentPalette.ContrastForeground(accent);
         var resources = Application.Current.Resources;
 
-        resources["AccentBrush"] = new SolidColorBrush(accent);
-        resources["AccentSoftBrush"] = new SolidColorBrush(Color.FromArgb(36, accent.R, accent.G, accent.B));
-        resources["AccentForegroundBrush"] = new SolidColorBrush(foreground);
-        resources["AccentSurfaceBrush"] = new SolidColorBrush(option.Light);
-        resources["AccentSurfaceForegroundBrush"] = new SolidColorBrush(Color.FromArgb(255, 255, 255, 255));
+        SetBrushColor(resources, "AccentBrush", accent);
+        SetBrushColor(resources, "AccentSoftBrush", Color.FromArgb(36, accent.R, accent.G, accent.B));
+        SetBrushColor(resources, "AccentForegroundBrush", foreground);
+        SetBrushColor(resources, "AccentSurfaceBrush", option.Light);
+        SetBrushColor(resources, "AccentSurfaceForegroundBrush", Color.FromArgb(255, 255, 255, 255));
 
         if (!includeSystemAccent)
         {
             return;
         }
 
-        // Solo al arrancar (antes de crear la ventana) se sustituyen los
-        // recursos globales de WinUI. Hacerlo con la ventana viva puede cerrar
-        // la aplicación en algunos equipos.
-        resources["SystemAccentColor"] = accent;
-        resources["SystemAccentColorLight1"] = accent;
-        resources["SystemAccentColorLight2"] = accent;
-        resources["SystemAccentColorLight3"] = accent;
-        resources["SystemAccentColorDark1"] = accent;
-        resources["SystemAccentColorDark2"] = accent;
-        resources["SystemAccentColorDark3"] = accent;
+        // Los alias de App.xaml (AccentFillColorDefaultBrush, etc.) apuntan a
+        // AccentBrush; al mutar su Color, los controles ya creados se actualizan.
+        if (includeColorResources)
+        {
+            resources["SystemAccentColor"] = accent;
+            resources["SystemAccentColorLight1"] = accent;
+            resources["SystemAccentColorLight2"] = accent;
+            resources["SystemAccentColorLight3"] = accent;
+            resources["SystemAccentColorDark1"] = accent;
+            resources["SystemAccentColorDark2"] = accent;
+            resources["SystemAccentColorDark3"] = accent;
+        }
+    }
 
-        resources["AccentFillColorDefaultBrush"] = new SolidColorBrush(accent);
-        resources["AccentFillColorSecondaryBrush"] = new SolidColorBrush(accent) { Opacity = 0.9 };
-        resources["AccentFillColorTertiaryBrush"] = new SolidColorBrush(accent) { Opacity = 0.8 };
-        resources["AccentFillColorSelectedTextBackgroundBrush"] = new SolidColorBrush(accent);
-        resources["SystemControlHighlightAccentBrush"] = new SolidColorBrush(accent);
-        resources["TextOnAccentFillColorDefaultBrush"] = new SolidColorBrush(foreground);
-        resources["TextOnAccentFillColorSecondaryBrush"] = new SolidColorBrush(foreground) { Opacity = 0.9 };
-        resources["TextOnAccentFillColorDisabledBrush"] = new SolidColorBrush(foreground) { Opacity = 0.45 };
-        resources["TextControlSelectionHighlightColor"] = new SolidColorBrush(accent);
-        resources["TextControlBorderBrushFocused"] = new SolidColorBrush(accent);
+    private static void SetBrushColor(ResourceDictionary resources, string key, Color color)
+    {
+        if (resources.TryGetValue(key, out var value) && value is SolidColorBrush brush)
+        {
+            brush.Color = color;
+            return;
+        }
+
+        resources[key] = new SolidColorBrush(color);
     }
 
     public void ApplyToWindow(Window window)
@@ -161,7 +162,7 @@ public sealed class ThemeManager
 
         try
         {
-            ApplyAccent(SystemIsDark);
+            ApplyAccent(SystemIsDark, includeSystemAccent: true, includeColorResources: true);
         }
         catch (Exception ex)
         {

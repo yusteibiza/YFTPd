@@ -37,8 +37,6 @@ public sealed partial class SftpPage : Page
         PortBox.Value = settings.Sftp.Port;
         MaxConnectionsBox.Value = settings.Sftp.MaxConnections;
         IdleTimeoutBox.Value = settings.Sftp.IdleTimeoutSeconds;
-        RootFolderBox.Text = settings.RootFolder;
-        ReadOnlyToggle.IsOn = settings.ReadOnly;
     }
 
     private void ReadControls()
@@ -48,8 +46,6 @@ public sealed partial class SftpPage : Page
         settings.Sftp.Port = ReadInt(PortBox, settings.Sftp.Port);
         settings.Sftp.MaxConnections = ReadInt(MaxConnectionsBox, settings.Sftp.MaxConnections);
         settings.Sftp.IdleTimeoutSeconds = ReadInt(IdleTimeoutBox, settings.Sftp.IdleTimeoutSeconds);
-        settings.RootFolder = RootFolderBox.Text.Trim();
-        settings.ReadOnly = ReadOnlyToggle.IsOn;
     }
 
     private async void OnSaveClick(object sender, RoutedEventArgs e)
@@ -71,15 +67,14 @@ public sealed partial class SftpPage : Page
 
         try
         {
-            Directory.CreateDirectory(settings.RootFolder);
+            App.Instance.Settings.Save(settings);
         }
         catch (Exception ex)
         {
-            ShowBar(InfoBarSeverity.Error, "Carpeta no disponible", ex.Message);
+            ShowBar(InfoBarSeverity.Error, "No se pudo guardar", ex.Message);
             return;
         }
 
-        App.Instance.Settings.Save(settings);
         RefreshStatus();
 
         var snapshot = App.Instance.Servers.GetSnapshot();
@@ -129,12 +124,11 @@ public sealed partial class SftpPage : Page
 
         try
         {
-            Directory.CreateDirectory(settings.RootFolder);
             App.Instance.Settings.Save(settings);
         }
         catch (Exception ex)
         {
-            ShowBar(InfoBarSeverity.Error, "No se pudo preparar la carpeta", ex.Message);
+            ShowBar(InfoBarSeverity.Error, "No se pudo guardar", ex.Message);
             return;
         }
 
@@ -169,12 +163,11 @@ public sealed partial class SftpPage : Page
 
         try
         {
-            Directory.CreateDirectory(settings.RootFolder);
             App.Instance.Settings.Save(settings);
         }
         catch (Exception ex)
         {
-            ShowBar(InfoBarSeverity.Error, "No se pudo preparar la carpeta", ex.Message);
+            ShowBar(InfoBarSeverity.Error, "No se pudo guardar", ex.Message);
             return;
         }
 
@@ -217,14 +210,8 @@ public sealed partial class SftpPage : Page
         }
     }
 
-    private async void OnBrowseClick(object sender, RoutedEventArgs e)
-    {
-        var path = await PickerHelper.PickFolderAsync(App.Instance.MainWindow);
-        if (!string.IsNullOrWhiteSpace(path))
-        {
-            RootFolderBox.Text = path;
-        }
-    }
+    private void OnManageUsersClick(object sender, RoutedEventArgs e) =>
+        App.Instance.MainWindow?.NavigateTo("account");
 
     private void OnEnabledToggled(object sender, RoutedEventArgs e) => RefreshStatus();
 

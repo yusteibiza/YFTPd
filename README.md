@@ -1,6 +1,6 @@
 # YFTPd
 
-Servidor **FTP y SFTP** para Windows con una interfaz **WinUI 3** moderna, clara y disponible en **español, inglés, catalán, francés, italiano y portugués**. La misma aplicación puede ejecutar ambos protocolos a la vez, compartir una carpeta y usar una única cuenta, con opciones explicadas mediante botones de ayuda.
+Servidor **FTP y SFTP** para Windows con una interfaz **WinUI 3** moderna, clara y disponible en **español, inglés, catalán, francés, italiano y portugués**. La misma aplicación puede ejecutar ambos protocolos a la vez y dar acceso a **varios usuarios, cada uno con su propia contraseña, carpeta raíz y permisos**, con opciones explicadas mediante botones de ayuda.
 
 ![Inicio de YFTPd](docs/images/dashboard.png)
 
@@ -8,11 +8,11 @@ Servidor **FTP y SFTP** para Windows con una interfaz **WinUI 3** moderna, clara
 
 - **FTP y SFTP simultáneos**, cada uno con su propio puerto y límite de conexiones.
 - **Interfaz WinUI 3** con Mica/Acrylic, tarjetas, navegación lateral y estados en vivo.
-- **Tema claro, oscuro o del sistema** y **8 colores de énfasis**. El tema se aplica al instante; al cambiar el énfasis, YFTPd ofrece reiniciarse para aplicarlo a todos los controles de forma segura.
+- **Tema claro, oscuro o del sistema** y **8 colores de énfasis**. Ambos se aplican al instante, sin reiniciar la aplicación.
 - **Seis idiomas** con cambio inmediato desde Ajustes: español, inglés, catalán, francés, italiano y portugués. En la publicación solo se incluyen las carpetas de idioma necesarias.
 - **Botón de ayuda (ⓘ)** en cada opción de configuración, con una explicación breve y directa.
-- **Cuenta compartida** para FTP y SFTP, con contraseña protegida con **DPAPI**.
-- **Carpeta raíz común** (los clientes no pueden salir de ella) y modo **solo lectura**.
+- **Varios usuarios independientes** para FTP y SFTP, cada uno con su contraseña protegida con **DPAPI**, su **carpeta raíz** y su modo **solo lectura**.
+- **Aislamiento por usuario**: cada cuenta ve únicamente su carpeta y no puede salir de ella.
 - **SFTP con cifrado SSH**, claves de host persistentes y límite de inactividad.
 - **Autenticación SFTP solo por contraseña**: se rechazan las claves públicas no registradas (la librería base las aceptaba sin comprobarlas; YFTPd lo bloquea).
 - **FTP en modo pasivo** con rango de puertos configurable.
@@ -78,6 +78,14 @@ Este comando:
 
 El instalador es **por usuario** (no requiere administrador), instala en `%LOCALAPPDATA%\Programs\YFTPd`, crea el acceso directo del menú Inicio y permite crear uno en el escritorio. Al no estar firmado con un certificado de confianza, Windows SmartScreen puede pedir confirmación la primera vez: elige **Más información → Ejecutar de todas formas**.
 
+Si SmartScreen bloquea el `.exe`, usa el instalador **MSI**:
+
+```text
+build\YFTPd-Setup-x64.msi
+```
+
+El MSI se ejecuta con Windows Installer y no pasa por SmartScreen. Está generado con WiX a partir de `installer\YFTPd-msi.wxs`.
+
 ### Publicar una versión autocontenida sin instalador
 
 ```powershell
@@ -96,15 +104,14 @@ Incluye .NET 10 y Windows App SDK; no hace falta instalar nada más en el equipo
 
 El idioma se cambia en **Ajustes → Idioma** y se aplica al instante, sin reiniciar. La preferencia se guarda en la configuración. Las traducciones están integradas en la aplicación; el publish conserva únicamente las carpetas `en-us`, `es-es`, `ca-es`, `fr-fr`, `it-it` y `pt-pt` para los recursos del sistema.
 
-El **tema** también se aplica al instante. El **color de énfasis** se guarda y YFTPd ofrece reiniciarse para aplicarlo a los controles estándar de WinUI; se evita así modificar esos recursos globales con la ventana abierta, que en algunos equipos provocaba el cierre de la aplicación. Si hay servidores en marcha, el aviso recuerda que se detendrán.
+El **tema** y el **color de énfasis** se aplican al instante, sin reiniciar: los controles comparten un brush de acento mutable y se actualizan en caliente.
 
 ## Uso rápido
 
-1. Abre **Cuenta y permisos** y revisa el usuario y la contraseña. En el primer inicio se genera una contraseña segura.
-2. En **Servidor FTP** o **Servidor SFTP**, elige la **carpeta raíz** compartida.
-3. Ajusta los puertos si lo necesitas. Los valores 2121 y 2222 evitan chocar con los puertos clásicos y no requieren administrador.
-4. Pulsa **Iniciar servidores** en Inicio.
-5. Conéctate con FileZilla, WinSCP, OpenSSH o el Explorador de Windows usando la dirección que muestra la aplicación.
+1. Abre **Cuenta y permisos** y crea los usuarios que necesites. Cada uno tiene su propia contraseña y su propia carpeta raíz.
+2. En **Servidor FTP** o **Servidor SFTP** ajusta los puertos. Las carpetas y permisos ya no son globales: se eligen por usuario.
+3. Pulsa **Iniciar servidores** en Inicio.
+4. Conéctate con FileZilla, WinSCP, OpenSSH o el Explorador de Windows usando el usuario y la contraseña de la cuenta que corresponda.
 
 Ejemplo de conexión:
 
@@ -113,7 +120,11 @@ FTP:   ftp://yftpd@192.168.1.50:2121
 SFTP:  sftp://yftpd@192.168.1.50:2222
 ```
 
-Usa el usuario y la contraseña de **Cuenta y permisos**. Los botones de copiar de Inicio facilitan pegar la dirección y la contraseña.
+Usa el usuario y la contraseña de **Cuenta y permisos**. Los botones de copiar de Inicio facilitan pegar la dirección y la contraseña del primer usuario; para el resto, abre **Cuenta y permisos**.
+
+### SFTP: cómo se usa
+
+SFTP se conecta con **usuario y contraseña**, igual que FTP, pero cifrado. **No hace falta crear un certificado por usuario**. El servidor genera automáticamente sus claves de host (RSA y ECDSA); la primera vez el cliente pedirá aceptar la clave del servidor. En FileZilla o WinSCP elige protocolo **SFTP**, puerto **2222** y autenticación normal por contraseña. La autenticación por clave pública de cliente no está habilitada.
 
 ### Abrir los puertos en el firewall
 
@@ -131,9 +142,9 @@ Si cambias los puertos en la aplicación, actualiza también estas reglas.
 
 - **FTP no cifra** la contraseña ni los archivos. Úsalo solo en una red local de confianza.
 - **SFTP cifra** la conexión mediante SSH. Es la opción recomendada para internet.
-- La contraseña se guarda **cifrada con DPAPI** en `%LOCALAPPDATA%\YFTPd\settings.json`; solo el usuario de Windows que la creó puede descifrarla. No se envía a ningún servidor ni se escribe en los registros.
+- Cada contraseña se guarda **cifrada con DPAPI** en `%LOCALAPPDATA%\YFTPd\settings.json`; solo el usuario de Windows que la creó puede descifrarla. No se envía a ningún servidor ni se escribe en los registros.
 - Las claves de host de SFTP se guardan en `%LOCALAPPDATA%\YFTPd\hostkeys` y se reutilizan en cada inicio.
-- El modo **solo lectura** impide subir, borrar, renombrar o crear carpetas, tanto por FTP como por SFTP.
+- El modo **solo lectura** se configura por usuario e impide subir, borrar, renombrar o crear carpetas, tanto por FTP como por SFTP.
 - La carpeta raíz está aislada: el servidor no permite rutas fuera de ella.
 
 ## Estructura del proyecto
@@ -172,22 +183,23 @@ dotnet run --project tests\YFTPd.IntegrationTests\YFTPd.IntegrationTests.csproj
 
 Las pruebas usan puertos altos y carpetas temporales. Verifican:
 
-- Cifrado y recarga de la contraseña.
+- Cifrado y recarga de la contraseña de cada usuario.
 - Arranque y parada de FTP y SFTP.
 - Login, subida, descarga, listado y borrado por FTP.
 - Login, subida, descarga, listado y borrado por SFTP.
+- Varios usuarios con carpetas raíz distintas y sin acceso cruzado.
+- Permisos de solo lectura aplicados únicamente al usuario configurado.
 - Rechazo de escritura en modo de solo lectura.
 - Rechazo de autenticación SFTP con una clave pública no registrada.
 - Rechazo de contraseña incorrecta en SFTP.
 - Liberación de puertos al detener.
 - Captura y filtrado de registros.
 
-Resultado esperado: **33 comprobaciones correctas**.
+Resultado esperado: **50 comprobaciones correctas**.
 
 ## Limitaciones conocidas
 
 - Es una aplicación de escritorio: **debe permanecer abierta** para servir archivos. Al cerrar la ventana se detienen los servidores.
-- Una sola cuenta compartida para FTP y SFTP; no hay usuarios múltiples ni permisos por carpeta.
 - SFTP usa autenticación por contraseña; las claves públicas de cliente no están soportadas y se rechazan explícitamente.
 - No se ha implementado FTPS (FTP sobre TLS), SCP ni servidor SSH interactivo.
 - No se instala como servicio de Windows ni se minimiza a la bandeja del sistema.

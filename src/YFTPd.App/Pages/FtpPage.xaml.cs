@@ -39,8 +39,6 @@ public sealed partial class FtpPage : Page
         PassiveStartBox.Value = settings.Ftp.PassivePortStart;
         PassiveEndBox.Value = settings.Ftp.PassivePortEnd;
         MaxConnectionsBox.Value = settings.Ftp.MaxConnections;
-        RootFolderBox.Text = settings.RootFolder;
-        ReadOnlyToggle.IsOn = settings.ReadOnly;
     }
 
     private bool ReadControls()
@@ -51,8 +49,6 @@ public sealed partial class FtpPage : Page
         settings.Ftp.PassivePortStart = ReadInt(PassiveStartBox, settings.Ftp.PassivePortStart);
         settings.Ftp.PassivePortEnd = ReadInt(PassiveEndBox, settings.Ftp.PassivePortEnd);
         settings.Ftp.MaxConnections = ReadInt(MaxConnectionsBox, settings.Ftp.MaxConnections);
-        settings.RootFolder = RootFolderBox.Text.Trim();
-        settings.ReadOnly = ReadOnlyToggle.IsOn;
         return true;
     }
 
@@ -75,15 +71,13 @@ public sealed partial class FtpPage : Page
 
         try
         {
-            Directory.CreateDirectory(settings.RootFolder);
+            App.Instance.Settings.Save(settings);
         }
         catch (Exception ex)
         {
-            ShowBar(InfoBarSeverity.Error, "Carpeta no disponible", ex.Message);
+            ShowBar(InfoBarSeverity.Error, "No se pudo guardar", ex.Message);
             return;
         }
-
-        App.Instance.Settings.Save(settings);
         RefreshStatus();
 
         var snapshot = App.Instance.Servers.GetSnapshot();
@@ -133,12 +127,11 @@ public sealed partial class FtpPage : Page
 
         try
         {
-            Directory.CreateDirectory(settings.RootFolder);
             App.Instance.Settings.Save(settings);
         }
         catch (Exception ex)
         {
-            ShowBar(InfoBarSeverity.Error, "No se pudo preparar la carpeta", ex.Message);
+            ShowBar(InfoBarSeverity.Error, "No se pudo guardar", ex.Message);
             return;
         }
 
@@ -176,12 +169,11 @@ public sealed partial class FtpPage : Page
 
         try
         {
-            Directory.CreateDirectory(settings.RootFolder);
             App.Instance.Settings.Save(settings);
         }
         catch (Exception ex)
         {
-            ShowBar(InfoBarSeverity.Error, "No se pudo preparar la carpeta", ex.Message);
+            ShowBar(InfoBarSeverity.Error, "No se pudo guardar", ex.Message);
             return;
         }
 
@@ -224,14 +216,8 @@ public sealed partial class FtpPage : Page
         }
     }
 
-    private async void OnBrowseClick(object sender, RoutedEventArgs e)
-    {
-        var path = await PickerHelper.PickFolderAsync(App.Instance.MainWindow);
-        if (!string.IsNullOrWhiteSpace(path))
-        {
-            RootFolderBox.Text = path;
-        }
-    }
+    private void OnManageUsersClick(object sender, RoutedEventArgs e) =>
+        App.Instance.MainWindow?.NavigateTo("account");
 
     private void OnEnabledToggled(object sender, RoutedEventArgs e) => RefreshStatus();
 

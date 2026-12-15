@@ -5,9 +5,31 @@
     xmlns:controls="using:YFTPd.App.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="using:YFTPd.Core.Models"
     mc:Ignorable="d"
     Background="Transparent">
 
+    <Page.Resources>
+        <StaticResource x:Key="AccentFillColorDefaultBrush" ResourceKey="AccentBrush" />
+        <StaticResource x:Key="AccentFillColorSecondaryBrush" ResourceKey="AccentBrush" />
+        <StaticResource x:Key="AccentFillColorTertiaryBrush" ResourceKey="AccentBrush" />
+        <StaticResource x:Key="SystemControlHighlightAccentBrush" ResourceKey="AccentBrush" />
+        <StaticResource x:Key="ToggleSwitchFillOn" ResourceKey="AccentBrush" />
+        <StaticResource x:Key="ToggleSwitchFillOnPointerOver" ResourceKey="AccentBrush" />
+        <StaticResource x:Key="ToggleSwitchFillOnPressed" ResourceKey="AccentBrush" />
+        <StaticResource x:Key="ToggleSwitchStrokeOn" ResourceKey="AccentBrush" />
+        <StaticResource x:Key="ToggleSwitchStrokeOnPointerOver" ResourceKey="AccentBrush" />
+        <StaticResource x:Key="ToggleSwitchStrokeOnPressed" ResourceKey="AccentBrush" />
+        <StaticResource x:Key="ToggleSwitchKnobFillOn" ResourceKey="AccentForegroundBrush" />
+        <StaticResource x:Key="RadioButtonOuterEllipseCheckedFill" ResourceKey="AccentBrush" />
+        <StaticResource x:Key="RadioButtonOuterEllipseCheckedFillPointerOver" ResourceKey="AccentBrush" />
+        <StaticResource x:Key="RadioButtonOuterEllipseCheckedFillPressed" ResourceKey="AccentBrush" />
+        <StaticResource x:Key="RadioButtonOuterEllipseCheckedStroke" ResourceKey="AccentBrush" />
+        <StaticResource x:Key="RadioButtonOuterEllipseCheckedStrokePointerOver" ResourceKey="AccentBrush" />
+        <StaticResource x:Key="RadioButtonOuterEllipseCheckedStrokePressed" ResourceKey="AccentBrush" />
+        <StaticResource x:Key="ProgressBarForeground" ResourceKey="AccentBrush" />
+        <StaticResource x:Key="ProgressBarIndicator" ResourceKey="AccentBrush" />
+    </Page.Resources>
     <ScrollViewer HorizontalContentAlignment="Stretch" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <Grid Margin="32,26,32,40">
             <StackPanel Spacing="18">
@@ -20,30 +42,147 @@
                     <StackPanel Spacing="4">
                         <TextBlock Text="Cuenta y permisos" Style="{StaticResource PageTitleStyle}" />
                         <TextBlock
-                            Text="Un único usuario para entrar por FTP y SFTP."
+                            Text="Cada usuario entra con su propia contraseña y ve su propia carpeta."
                             Style="{StaticResource PageSubtitleStyle}" />
                     </StackPanel>
                     <Button
                         Grid.Column="1"
                         VerticalAlignment="Center"
-                        AutomationProperties.Name="Guardar cuenta y permisos"
-                        Click="OnSaveClick"
+                        AutomationProperties.Name="Añadir usuario"
+                        Click="OnAddUserClick"
                         Style="{StaticResource BrandButtonStyle}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <FontIcon FontFamily="{StaticResource IconFont}" FontSize="13" Glyph="&#xE74E;" />
-                            <TextBlock Text="Guardar cambios" />
+                            <FontIcon FontFamily="{StaticResource IconFont}" FontSize="13" Glyph="&#xE710;" />
+                            <TextBlock Text="Añadir usuario" />
                         </StackPanel>
                     </Button>
                 </Grid>
 
-                <InfoBar
-                    x:Name="StatusBar"
-                    IsOpen="False"
-                    IsClosable="True"
-                    Severity="Informational" />
+                <Border
+                    x:Name="StatusCard"
+                    Padding="14,10"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Visibility="Collapsed">
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon
+                            x:Name="StatusIcon"
+                            Margin="0,2,0,0"
+                            VerticalAlignment="Top"
+                            FontSize="16" />
+                        <StackPanel
+                            Grid.Column="1"
+                            Spacing="2">
+                            <TextBlock
+                                x:Name="StatusTitle"
+                                FontWeight="SemiBold"
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                x:Name="StatusMessage"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button
+                            Grid.Column="2"
+                            Width="28"
+                            Height="28"
+                            Padding="0"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Click="OnStatusCloseClick">
+                            <FontIcon FontSize="12" Glyph="&#xE711;" />
+                        </Button>
+                    </Grid>
+                </Border>
 
-                <!--  Credenciales  -->
+                <!--  Usuarios  -->
                 <Border Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="14">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Style="{StaticResource CardTitleStyle}" Text="Usuarios" />
+                            <controls:HelpButton
+                                HelpTitle="Usuarios"
+                                HelpText="Puedes crear tantos usuarios como necesites. Cada uno tiene su propia contraseña, su carpeta raíz y su permiso de solo lectura. Se usan tanto en FTP como en SFTP." />
+                        </StackPanel>
+
+                        <ListView
+                            x:Name="UsersList"
+                            MaxHeight="300"
+                            IsItemClickEnabled="True"
+                            SelectionMode="Single"
+                            SelectionChanged="OnUserSelected">
+                            <ListView.ItemTemplate>
+                                <DataTemplate x:DataType="models:UserAccountSettings">
+                                    <Grid
+                                        Padding="8,10"
+                                        ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border
+                                            Width="34"
+                                            Height="34"
+                                            VerticalAlignment="Center"
+                                            Background="{StaticResource AccentBrush}"
+                                            CornerRadius="17">
+                                            <FontIcon
+                                                FontFamily="{StaticResource IconFont}"
+                                                FontSize="15"
+                                                Foreground="{StaticResource AccentSurfaceForegroundBrush}"
+                                                Glyph="&#xE77B;" />
+                                        </Border>
+                                        <StackPanel
+                                            Grid.Column="1"
+                                            Spacing="2">
+                                            <TextBlock FontWeight="SemiBold" Text="{x:Bind Username}" />
+                                            <TextBlock
+                                                FontSize="11"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Text="{x:Bind RootFolder}"
+                                                TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <StackPanel
+                                            Grid.Column="2"
+                                            HorizontalAlignment="Right"
+                                            Spacing="2">
+                                            <TextBlock
+                                                FontSize="11"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Text="{x:Bind AccessLabel}"
+                                                TextAlignment="Right" />
+                                            <TextBlock
+                                                FontSize="11"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Text="{x:Bind EnabledLabel}"
+                                                TextAlignment="Right" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+
+                        <TextBlock
+                            x:Name="EmptyUsersText"
+                            Style="{StaticResource MutedTextStyle}"
+                            Text="Todavía no hay usuarios. Añade uno para empezar."
+                            Visibility="Collapsed" />
+                    </StackPanel>
+                </Border>
+
+                <!--  Editor  -->
+                <Border
+                    x:Name="EditorCard"
+                    Style="{StaticResource CardBorderStyle}"
+                    Visibility="Collapsed">
                     <StackPanel Spacing="16">
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -51,144 +190,214 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Style="{StaticResource CardTitleStyle}" Text="Credenciales de acceso" />
+                                <TextBlock Style="{StaticResource CardTitleStyle}" Text="Detalles del usuario" />
                                 <controls:HelpButton
-                                    HelpTitle="Credenciales"
-                                    HelpText="El mismo usuario y contraseña se usan para FTP y SFTP. Elige una contraseña larga y no la compartas con personas en las que no confíes." />
+                                    HelpTitle="Detalles del usuario"
+                                    HelpText="La carpeta raíz es la única carpeta que verá este usuario en FTP y SFTP. No puede salir de ella. El modo de solo lectura impide subir, borrar, renombrar o crear carpetas." />
                             </StackPanel>
                             <Border
                                 Grid.Column="1"
                                 Padding="10,4"
-                                Background="{StaticResource AccentSoftBrush}"
+                                HorizontalAlignment="Right"
+                                Background="{StaticResource AccentBrush}"
                                 CornerRadius="12">
                                 <TextBlock
                                     FontSize="11"
                                     FontWeight="SemiBold"
-                                    Foreground="{StaticResource AccentBrush}"
+                                    Foreground="{StaticResource AccentSurfaceForegroundBrush}"
                                     Text="FTP + SFTP" />
                             </Border>
                         </Grid>
 
-                        <Grid ColumnSpacing="20">
+                        <Grid ColumnSpacing="24">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
 
-                            <StackPanel Spacing="6">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
+                            <StackPanel Spacing="14">
+                                <TextBlock
+                                    FontSize="13"
+                                    FontWeight="SemiBold"
+                                    Text="Credenciales" />
+
+                                <StackPanel Spacing="6">
                                     <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Nombre de usuario" />
-                                    <controls:HelpButton
-                                        HelpTitle="Nombre de usuario"
-                                        HelpText="Es el usuario que escribirás en el cliente FTP o SFTP. Puede tener letras, números, punto, guion y guion bajo; hasta 32 caracteres." />
+                                    <TextBox x:Name="UsernameBox" MaxLength="32" PlaceholderText="usuario" />
                                 </StackPanel>
-                                <TextBox x:Name="UsernameBox" MaxLength="32" PlaceholderText="yftpd" />
-                            </StackPanel>
 
-                            <StackPanel Grid.Column="1" Spacing="6">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                <StackPanel Spacing="6">
                                     <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Contraseña" />
-                                    <controls:HelpButton
-                                        HelpTitle="Contraseña"
-                                        HelpText="Mínimo 8 caracteres. Se guarda cifrada con DPAPI y solo tu usuario de Windows puede descifrarla. Si la cambias, reinicia los servidores." />
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <PasswordBox
+                                            x:Name="PasswordInput"
+                                            PasswordRevealMode="Peek"
+                                            PlaceholderText="Mínimo 8 caracteres" />
+                                        <Button
+                                            Grid.Column="1"
+                                            Padding="10,6"
+                                            AutomationProperties.Name="Generar contraseña"
+                                            Click="OnGeneratePasswordClick"
+                                            CornerRadius="6"
+                                            ToolTipService.ToolTip="Generar una contraseña segura">
+                                            <FontIcon FontFamily="{StaticResource IconFont}" FontSize="13" Glyph="&#xE8D7;" />
+                                        </Button>
+                                        <Button
+                                            Grid.Column="2"
+                                            Padding="10,6"
+                                            AutomationProperties.Name="Copiar contraseña"
+                                            Click="OnCopyPasswordClick"
+                                            CornerRadius="6"
+                                            ToolTipService.ToolTip="Copiar la contraseña">
+                                            <FontIcon FontFamily="{StaticResource IconFont}" FontSize="13" Glyph="&#xE8C8;" />
+                                        </Button>
+                                    </Grid>
+                                    <TextBlock
+                                        Style="{StaticResource MutedTextStyle}"
+                                        Text="Mínimo 8 caracteres. Se guarda cifrada en este equipo." />
                                 </StackPanel>
-                                <Grid ColumnSpacing="8">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <PasswordBox
-                                        x:Name="PasswordInput"
-                                        PasswordRevealMode="Peek"
-                                        PlaceholderText="Mínimo 8 caracteres" />
-                                    <Button
-                                        Grid.Column="1"
-                                        Padding="10,6"
-                                        AutomationProperties.Name="Generar contraseña"
-                                        Click="OnGeneratePasswordClick"
-                                        CornerRadius="6"
-                                        ToolTipService.ToolTip="Generar una contraseña segura">
-                                        <FontIcon FontFamily="{StaticResource IconFont}" FontSize="13" Glyph="&#xE8D7;" />
-                                    </Button>
-                                    <Button
-                                        Grid.Column="2"
-                                        Padding="10,6"
-                                        AutomationProperties.Name="Copiar contraseña"
-                                        Click="OnCopyPasswordClick"
-                                        CornerRadius="6"
-                                        ToolTipService.ToolTip="Copiar la contraseña">
-                                        <FontIcon FontFamily="{StaticResource IconFont}" FontSize="13" Glyph="&#xE8C8;" />
-                                    </Button>
-                                </Grid>
-                                <TextBlock Style="{StaticResource MutedTextStyle}" Text="Mantén pulsado el ojo del campo para verla." />
                             </StackPanel>
-                        </Grid>
-                    </StackPanel>
-                </Border>
 
-                <!--  Permisos  -->
-                <Border Style="{StaticResource CardBorderStyle}">
-                    <StackPanel Spacing="16">
-                        <TextBlock Style="{StaticResource CardTitleStyle}" Text="Permisos" />
-
-                        <Grid ColumnSpacing="16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Spacing="4">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Solo lectura" />
-                                    <controls:HelpButton
-                                        HelpTitle="Solo lectura"
-                                        HelpText="Con esta opción activa, los clientes pueden ver y descargar archivos, pero no subirlos, borrarlos, renombrarlos ni crear carpetas. Se aplica a FTP y SFTP." />
-                                </StackPanel>
-                                <TextBlock
-                                    Style="{StaticResource MutedTextStyle}"
-                                    Text="Recomendado cuando solo quieres compartir archivos para consulta." />
-                            </StackPanel>
-                            <ToggleSwitch
-                                x:Name="ReadOnlyToggle"
+                            <StackPanel
                                 Grid.Column="1"
-                                VerticalAlignment="Center"
-                                OffContent="No"
-                                OnContent="Sí" />
+                                Spacing="14">
+                                <TextBlock
+                                    FontSize="13"
+                                    FontWeight="SemiBold"
+                                    Text="Carpeta y permisos" />
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Carpeta raíz de este usuario" />
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="RootFolderBox" IsReadOnly="True" />
+                                        <Button
+                                            Grid.Column="1"
+                                            Padding="10,6"
+                                            AutomationProperties.Name="Elegir carpeta raíz"
+                                            Click="OnBrowseRootClick"
+                                            CornerRadius="6"
+                                            ToolTipService.ToolTip="Elegir carpeta">
+                                            <FontIcon FontFamily="{StaticResource IconFont}" FontSize="14" Glyph="&#xE838;" />
+                                        </Button>
+                                    </Grid>
+                                </StackPanel>
+
+                                <Border Padding="12,12,0,12" Style="{StaticResource InnerPanelStyle}">
+                                    <Grid ColumnSpacing="16">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Solo lectura" />
+                                            <TextBlock
+                                                Style="{StaticResource MutedTextStyle}"
+                                                Text="Puede ver y descargar, pero no modificar archivos." />
+                                        </StackPanel>
+                                        <StackPanel
+                                            Grid.Column="1"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            Orientation="Horizontal"
+                                            Spacing="8">
+                                            <TextBlock
+                                                x:Name="ReadOnlyStateText"
+                                                VerticalAlignment="Center"
+                                                Text="No" />
+                                            <ToggleSwitch
+                                                x:Name="ReadOnlyToggle"
+                                                MinWidth="0"
+                                                OffContent=""
+                                                OnContent=""
+                                                Toggled="OnReadOnlyToggled" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <Border Padding="12,12,0,12" Style="{StaticResource InnerPanelStyle}">
+                                    <Grid ColumnSpacing="16">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Usuario activo" />
+                                            <TextBlock
+                                                Style="{StaticResource MutedTextStyle}"
+                                                Text="Puede iniciar sesión mientras los servidores estén en marcha." />
+                                        </StackPanel>
+                                        <StackPanel
+                                            Grid.Column="1"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            Orientation="Horizontal"
+                                            Spacing="8">
+                                            <TextBlock
+                                                x:Name="EnabledStateText"
+                                                VerticalAlignment="Center"
+                                                Text="Sí" />
+                                            <ToggleSwitch
+                                                x:Name="EnabledToggle"
+                                                MinWidth="0"
+                                                OffContent=""
+                                                OnContent=""
+                                                Toggled="OnEnabledToggled" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
                         </Grid>
 
-                        <Border Style="{StaticResource InnerPanelStyle}">
-                            <Grid ColumnSpacing="12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon
-                                    FontFamily="{StaticResource IconFont}"
-                                    FontSize="18"
-                                    Foreground="{StaticResource AccentBrush}"
-                                    Glyph="&#xE72E;" />
-                                <TextBlock
-                                    Grid.Column="1"
-                                    VerticalAlignment="Center"
-                                    Style="{StaticResource MutedTextStyle}"
-                                    Text="La carpeta raíz y el modo de solo lectura son compartidos por los dos protocolos." />
-                            </Grid>
-                        </Border>
+                        <Border
+                            Height="1"
+                            Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                        <Grid>
+                            <Button
+                                AutomationProperties.Name="Eliminar usuario"
+                                Click="OnDeleteUserClick"
+                                Style="{StaticResource SubtleDangerButtonStyle}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon FontFamily="{StaticResource IconFont}" FontSize="13" Glyph="&#xE74D;" />
+                                    <TextBlock Text="Eliminar usuario" />
+                                </StackPanel>
+                            </Button>
+                            <Button
+                                HorizontalAlignment="Right"
+                                AutomationProperties.Name="Guardar usuario"
+                                Click="OnSaveUserClick"
+                                Style="{StaticResource BrandButtonStyle}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon FontFamily="{StaticResource IconFont}" FontSize="13" Glyph="&#xE74E;" />
+                                    <TextBlock Text="Guardar usuario" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
                     </StackPanel>
                 </Border>
 
                 <!--  Seguridad  -->
                 <Border Style="{StaticResource CardBorderStyle}">
-                    <StackPanel Spacing="12">
+                    <StackPanel Spacing="10">
                         <TextBlock Style="{StaticResource CardTitleStyle}" Text="Cómo se guarda" />
-                        <InfoBar
-                            IsClosable="False"
-                            IsOpen="True"
-                            Message="La contraseña se guarda cifrada con DPAPI en este equipo. No se envía a ningún servidor ni se escribe en los registros."
-                            Severity="Success" />
                         <TextBlock
                             Style="{StaticResource MutedTextStyle}"
-                            Text="Si olvidas la contraseña, puedes generar una nueva desde aquí. Los clientes que ya estén conectados tendrán que volver a entrar." />
+                            Text="Cada contraseña se guarda cifrada con DPAPI en este equipo. Solo tu usuario de Windows puede descifrarla. Los usuarios se aplican a FTP y SFTP a la vez." />
+                        <TextBlock
+                            Style="{StaticResource MutedTextStyle}"
+                            Text="Si cambias usuarios o permisos con los servidores en marcha, podrás reiniciarlos para aplicar los cambios." />
+                        <TextBlock
+                            Style="{StaticResource MutedTextStyle}"
+                            Text="SFTP se usa con usuario y contraseña: no hace falta generar certificados por usuario. La clave de host del servidor se crea automáticamente." />
                     </StackPanel>
                 </Border>
             </StackPanel>

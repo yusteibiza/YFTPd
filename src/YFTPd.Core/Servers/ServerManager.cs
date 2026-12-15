@@ -116,6 +116,22 @@ public sealed class ServerManager : IAsyncDisposable
 
             _log.Info("FTP", $"Iniciando servidor FTP en el puerto {settings.FtpPort}…");
 
+            var users = settings.EffectiveUsers
+                .Where(user => !string.IsNullOrWhiteSpace(user.Username))
+                .GroupBy(user => user.Username, StringComparer.OrdinalIgnoreCase)
+                .Select(group => group.First())
+                .ToArray();
+
+            if (users.Length == 0)
+            {
+                throw new InvalidOperationException("No hay ningún usuario habilitado para FTP.");
+            }
+
+            foreach (var user in users)
+            {
+                EnsureUserFolder(user, "FTP");
+            }
+
             var collection = new ServiceCollection();
             collection.AddLogging(builder =>
             {
@@ -131,7 +147,7 @@ public sealed class ServerManager : IAsyncDisposable
             });
             collection.Configure<DotNetFileSystemOptions>(options =>
             {
-                options.RootPath = settings.RootFolder;
+                options.RootPath = users[0].RootFolder;
                 options.AllowNonEmptyDirectoryDelete = false;
             });
             collection.Configure<SimplePasvOptions>(options =>
@@ -141,16 +157,12 @@ public sealed class ServerManager : IAsyncDisposable
             });
             collection.AddFtpServer(builder => builder.UseDotNetFileSystem());
             collection.RemoveAll<IMembershipProvider>();
-            collection.AddSingleton<IMembershipProvider>(
-                new SharedAccountMembershipProvider(settings.Username, settings.Password));
+            collection.AddSingleton<IMembershipProvider>(new MultiUserMembershipProvider(users));
 
-            if (settings.ReadOnly)
-            {
-                collection.RemoveAll<IFileSystemClassFactory>();
-                collection.AddSingleton<IFileSystemClassFactory>(sp =>
-                    new ReadOnlyFileSystemFactory(
-                        ActivatorUtilities.CreateInstance<DotNetFileSystemProvider>(sp)));
-            }
+            // Cada sesión recibe su propio sistema de archivos, con la raíz y el
+            // modo de solo lectura de la cuenta que acaba de autenticarse.
+            collection.RemoveAll<IFileSystemClassFactory>();
+            collection.AddSingleton<IFileSystemClassFactory, MultiUserFileSystemFactory>();
 
             services = collection.BuildServiceProvider();
             var host = services.GetRequiredService<IFtpServerHost>();
@@ -167,7 +179,14 @@ public sealed class ServerManager : IAsyncDisposable
             _ftpStatus = new ServerStatus(true, DateTimeOffset.Now, null);
             NotifyStatus();
             _log.Info("FTP", $"Servidor FTP escuchando en 0.0.0.0:{settings.FtpPort}.");
-            _log.Info("FTP", $"Modo: {(settings.ReadOnly ? "solo lectura" : "lectura y escritura")} · raíz: {settings.RootFolder}");
+            _log.Info("FTP", $"Rango pasivo: {settings.FtpPassivePortStart}-{settings.FtpPassivePortEnd}.");
+            _log.Info("FTP", $"Usuarios: {string.Join(", ", users.Select(user => user.Username))}.");
+            foreach (var user in users)
+            {
+                _log.Info(
+                    "FTP",
+                    $"{user.Username}: {(user.ReadOnly ? "solo lectura" : "lectura y escritura")} · raíz: {user.RootFolder}");
+            }
         }
         catch (Exception ex)
         {
@@ -246,6 +265,17 @@ public sealed class ServerManager : IAsyncDisposable
 
             _log.Info("SFTP", $"Iniciando servidor SFTP en el puerto {settings.SftpPort}…");
 
+            var users = settings.EffectiveUsers
+                .Where(user => !string.IsNullOrWhiteSpace(user.Username))
+                .GroupBy(user => user.Username, StringComparer.OrdinalIgnoreCase)
+                .Select(group => group.First())
+                .ToArray();
+
+            if (users.Length == 0)
+            {
+                throw new InvalidOperationException("No hay ningún usuario habilitado para SFTP.");
+            }
+
             var rsaKey = EnsureHostKey("rsa-hostkey.pem", () => KeyGenerator.GenerateRsaKeyPem(2048));
             var ecdsaKey = EnsureHostKey("ecdsa-hostkey.pem", () => KeyGenerator.GenerateECDsaKeyPem("nistp256"));
 
@@ -253,7 +283,7 @@ public sealed class ServerManager : IAsyncDisposable
             {
                 ListenAddress = "0.0.0.0",
                 Port = settings.SftpPort,
-                RootDirectory = settings.RootFolder,
+                RootDirectory = users[0].RootFolder,
                 MaxConnections = settings.SftpMaxConnections,
                 EnableLogging = true,
                 EnableAuditLog = false,
@@ -264,24 +294,31 @@ public sealed class ServerManager : IAsyncDisposable
                 EcdsaP256HostKey = ecdsaKey,
             };
 
-            Directory.CreateDirectory(settings.RootFolder);
-            var users = new UserManager();
-            users.AddOrUpdateUser(new UserAccount(settings.Username, settings.Password, settings.RootFolder)
+            foreach (var user in users)
             {
-                IsEnabled = true,
-                CanDownload = true,
-                CanUpload = !settings.ReadOnly,
-                CanDelete = !settings.ReadOnly,
-                CanCreateDirectory = !settings.ReadOnly,
-            });
+                EnsureUserFolder(user, "SFTP");
+            }
 
-            var server = new SftpServer(configuration, users);
+            var userManager = new UserManager();
+            foreach (var user in users)
+            {
+                userManager.AddOrUpdateUser(new UserAccount(user.Username, user.Password, user.RootFolder)
+                {
+                    IsEnabled = true,
+                    CanDownload = true,
+                    CanUpload = !user.ReadOnly,
+                    CanDelete = !user.ReadOnly,
+                    CanCreateDirectory = !user.ReadOnly,
+                });
+            }
+
+            var server = new SftpServer(configuration, userManager);
             var cts = new CancellationTokenSource();
 
             _originalConsoleOut = Console.Out;
 
             server.Start(cts.Token);
-            SftpAuthGuard.Install(server, users);
+            SftpAuthGuard.Install(server, userManager);
 
             var listening = await NetworkUtilities
                 .WaitForTcpAsync("127.0.0.1", settings.SftpPort, TimeSpan.FromSeconds(5), cancellationToken)
@@ -314,7 +351,13 @@ public sealed class ServerManager : IAsyncDisposable
             _sftpStatus = new ServerStatus(true, DateTimeOffset.Now, null);
             NotifyStatus();
             _log.Info("SFTP", $"Servidor SFTP escuchando en 0.0.0.0:{settings.SftpPort}.");
-            _log.Info("SFTP", $"Modo: {(settings.ReadOnly ? "solo lectura" : "lectura y escritura")} · raíz: {settings.RootFolder}");
+            _log.Info("SFTP", $"Usuarios: {string.Join(", ", users.Select(user => user.Username))}.");
+            foreach (var user in users)
+            {
+                _log.Info(
+                    "SFTP",
+                    $"{user.Username}: {(user.ReadOnly ? "solo lectura" : "lectura y escritura")} · raíz: {user.RootFolder}");
+            }
         }
         catch (Exception ex)
         {
@@ -425,6 +468,36 @@ public sealed class ServerManager : IAsyncDisposable
     {
         await StopAllAsync().ConfigureAwait(false);
         _gate.Dispose();
+    }
+
+    private static void EnsureUserFolder(RuntimeUser user, string protocol)
+    {
+        try
+        {
+            Directory.CreateDirectory(user.RootFolder);
+            if (user.ReadOnly)
+            {
+                return;
+            }
+
+            // Comprobar que realmente se puede escribir evita que el servidor
+            // arranque y luego todas las subidas/borrados fallen.
+            var probe = Path.Combine(user.RootFolder, $".yftpd-write-{Guid.NewGuid():N}.tmp");
+            using var stream = new FileStream(
+                probe,
+                FileMode.CreateNew,
+                FileAccess.Write,
+                FileShare.None,
+                1,
+                FileOptions.DeleteOnClose);
+            stream.WriteByte(0);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new InvalidOperationException(
+                $"{protocol}: no hay permisos de escritura en la carpeta raíz de '{user.Username}' ({user.RootFolder}).",
+                ex);
+        }
     }
 
     private string EnsureHostKey(string fileName, Func<string> generator)

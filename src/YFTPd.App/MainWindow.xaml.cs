@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
@@ -7,7 +8,10 @@ using Microsoft.UI.Xaml.Media;
 using Windows.Graphics;
 using WinRT.Interop;
 using YFTPd.App.Pages;
+using YFTPd.App.Services;
 using YFTPd.Core.Models;
+using YFTPd.Core.Services;
+using YFTPd.Core.Validation;
 
 namespace YFTPd.App;
 
@@ -22,6 +26,10 @@ public sealed partial class MainWindow : Window
     private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
 
     private bool _navigating;
+    private TrayService? _tray;
+    private bool _exiting;
+    private bool _hidingToTray;
+    private bool _trayBalloonShown;
 
     public MainWindow()
     {
@@ -39,6 +47,8 @@ public sealed partial class MainWindow : Window
         RootGrid.Loaded += OnRootLoaded;
         RootGrid.ActualThemeChanged += OnActualThemeChanged;
         Closed += OnClosed;
+        AppWindow.Closing += OnAppWindowClosing;
+        AppWindow.Changed += OnAppWindowChanged;
 
         App.Instance.Servers.StatusChanged += OnServerStatusChanged;
         ContentFrame.Navigated += OnContentFrameNavigated;
@@ -68,6 +78,7 @@ public sealed partial class MainWindow : Window
         NavigateTo(CurrentTag);
         ApplyLocalization();
         UpdateServerStatus();
+        RefreshTraySettings();
     }
 
     private void ClearAlwaysOnTop()
@@ -83,6 +94,195 @@ public sealed partial class MainWindow : Window
         catch
         {
             // Si la API no está disponible, la ventana sigue funcionando.
+        }
+    }
+
+    public void RefreshTraySettings()
+    {
+        if (_exiting)
+        {
+            return;
+        }
+
+        var settings = App.Instance.Settings.Current;
+        if (settings.MinimizeToTray || settings.CloseToTray)
+        {
+            EnsureTray();
+        }
+        else
+        {
+            DisposeTray();
+        }
+    }
+
+    private void EnsureTray()
+    {
+        if (_tray is not null)
+        {
+            return;
+        }
+
+        var tray = new TrayService(
+            ShowFromTray,
+            ExitFromTray,
+            OpenRootFromTray,
+            StartServersFromTrayAsync,
+            StopServersFromTrayAsync,
+            RestartServersFromTrayAsync,
+            () => App.Instance.Servers.GetSnapshot());
+
+        if (tray.Initialize())
+        {
+            _tray = tray;
+        }
+        else
+        {
+            tray.Dispose();
+        }
+    }
+
+    private void DisposeTray()
+    {
+        _tray?.Dispose();
+        _tray = null;
+    }
+
+    private void OnAppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
+    {
+        if (_exiting || Environment.HasShutdownStarted || !App.Instance.Settings.Current.CloseToTray)
+        {
+            return;
+        }
+
+        EnsureTray();
+        if (_tray is null)
+        {
+            return;
+        }
+
+        args.Cancel = true;
+        HideToTray();
+    }
+
+    private void OnAppWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
+    {
+        if (_exiting || !App.Instance.Settings.Current.MinimizeToTray)
+        {
+            return;
+        }
+
+        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized })
+        {
+            HideToTray();
+        }
+    }
+
+    private void HideToTray()
+    {
+        if (_hidingToTray)
+        {
+            return;
+        }
+
+        EnsureTray();
+        if (_tray is null)
+        {
+            return;
+        }
+
+        _hidingToTray = true;
+        try
+        {
+            AppWindow.Hide();
+        }
+        finally
+        {
+            _hidingToTray = false;
+        }
+
+        if (!_trayBalloonShown)
+        {
+            _tray.ShowBalloon(
+                App.Instance.Localization.Translate("YFTPd"),
+                App.Instance.Localization.Translate("YFTPd sigue ejecutándose en la bandeja del sistema."));
+            _trayBalloonShown = true;
+        }
+    }
+
+    internal void ShowFromTray()
+    {
+        AppWindow.Show();
+        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter)
+        {
+            presenter.Restore();
+        }
+
+        Activate();
+    }
+
+    internal void ExitFromTray()
+    {
+        _exiting = true;
+        DisposeTray();
+        Close();
+    }
+
+    internal async Task StartServersFromTrayAsync()
+    {
+        var settings = App.Instance.Settings.Current;
+        var validation = SettingsValidator.Validate(settings);
+        var runtime = RuntimeSettings.FromSettings(settings);
+        var startValidation = new ValidationResult();
+        SettingsValidator.ValidateForStart(runtime, startValidation);
+        var errors = validation.Issues.Concat(startValidation.Issues)
+            .Where(issue => !issue.IsWarning)
+            .Select(issue => issue.Message)
+            .ToArray();
+
+        if (errors.Length > 0)
+        {
+            throw new InvalidOperationException(string.Join(Environment.NewLine, errors));
+        }
+
+        var result = await App.Instance.Servers.StartEnabledAsync(runtime);
+        if (result.Errors.Count > 0)
+        {
+            throw new InvalidOperationException(string.Join(Environment.NewLine, result.Errors));
+        }
+    }
+
+    internal async Task StopServersFromTrayAsync()
+    {
+        await App.Instance.Servers.StopAllAsync();
+    }
+
+    internal async Task RestartServersFromTrayAsync()
+    {
+        await App.Instance.Servers.StopAllAsync();
+        await StartServersFromTrayAsync();
+    }
+
+    internal void OpenRootFromTray()
+    {
+        try
+        {
+            var root = App.Instance.Settings.Current.Users
+                .Where(user => user.Enabled)
+                .Select(user => user.RootFolder)
+                .FirstOrDefault();
+
+            if (string.IsNullOrWhiteSpace(root))
+            {
+                _tray?.ShowBalloon("YFTPd", "No hay ningún usuario activo con carpeta raíz.", error: true);
+                return;
+            }
+
+            Directory.CreateDirectory(root);
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{root}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            _tray?.ShowBalloon("YFTPd", ex.Message, error: true);
         }
     }
 
@@ -122,6 +322,9 @@ public sealed partial class MainWindow : Window
         {
             BrandIcon.Background = accent;
         }
+
+        // Los controles comparten el brush mutable AccentBrush; no hace falta
+        // recargar la página ni reiniciar la aplicación.
     }
 
     private void OnActualThemeChanged(FrameworkElement sender, object args)
@@ -202,10 +405,10 @@ public sealed partial class MainWindow : Window
         var snapshot = App.Instance.Servers.GetSnapshot();
         var success = (Brush)Application.Current.Resources["SystemFillColorSuccessBrush"];
         var critical = (Brush)Application.Current.Resources["SystemFillColorCriticalBrush"];
-        var muted = (Brush)Application.Current.Resources["TextFillColorTertiaryBrush"];
+        var stopped = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"];
 
-        FtpStatusDot.Fill = snapshot.Ftp.IsRunning ? success : snapshot.Ftp.Error is not null ? critical : muted;
-        SftpStatusDot.Fill = snapshot.Sftp.IsRunning ? success : snapshot.Sftp.Error is not null ? critical : muted;
+        FtpStatusDot.Fill = snapshot.Ftp.IsRunning ? success : snapshot.Ftp.Error is not null ? critical : stopped;
+        SftpStatusDot.Fill = snapshot.Sftp.IsRunning ? success : snapshot.Sftp.Error is not null ? critical : stopped;
 
         var ftpText = snapshot.Ftp.IsRunning
             ? App.Instance.Localization.Translate("FTP activo")
@@ -223,11 +426,13 @@ public sealed partial class MainWindow : Window
             : App.Instance.Localization.Translate("Detenidos");
         PaneStatusDot.Fill = snapshot.AnyRunning
             ? success
-            : snapshot.Ftp.Error is not null || snapshot.Sftp.Error is not null ? critical : muted;
+            : snapshot.Ftp.Error is not null || snapshot.Sftp.Error is not null ? critical : stopped;
     }
 
     private void OnClosed(object sender, WindowEventArgs args)
     {
+        _exiting = true;
+        DisposeTray();
         App.Instance.Servers.StatusChanged -= OnServerStatusChanged;
         _ = App.Instance.HandleWindowClosedAsync(this);
     }

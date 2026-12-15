@@ -19,6 +19,10 @@ publish-test*/
 *.log
 startup.log
 
+# Herramientas locales de desarrollo (binarios grandes, no forman parte del proyecto)
+tools/ilspy/
+tools/wix/
+
 # Sistema
 Thumbs.db
 Desktop.ini

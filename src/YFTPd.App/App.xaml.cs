@@ -55,7 +55,7 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        Theme.ApplyAccent(Theme.SystemIsDark, includeSystemAccent: true);
+        Theme.ApplyAccent(Theme.SystemIsDark, includeSystemAccent: true, includeColorResources: true);
 
         MainWindow = new MainWindow();
         MainWindow.Activate();
@@ -75,6 +75,12 @@ public partial class App : Application
         var rootOverride = GetArgument("--root=");
         if (!string.IsNullOrWhiteSpace(rootOverride))
         {
+            var firstUser = Settings.Current.Users.FirstOrDefault();
+            if (firstUser is not null)
+            {
+                firstUser.RootFolder = rootOverride;
+            }
+
             Settings.Current.RootFolder = rootOverride;
             Settings.Save(Settings.Current);
         }

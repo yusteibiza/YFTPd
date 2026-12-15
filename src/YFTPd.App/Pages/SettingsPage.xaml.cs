@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using YFTPd.App.Helpers;
 using YFTPd.App.Services;
+using Microsoft.UI.Text;
 using Windows.UI;
 
 namespace YFTPd.App.Pages;
@@ -35,6 +36,8 @@ public sealed partial class SettingsPage : Page
             ThemeLightRadio.IsChecked = appearance.Theme == "Light";
             ThemeDarkRadio.IsChecked = appearance.Theme == "Dark";
             StartOnLaunchToggle.IsOn = App.Instance.Settings.Current.StartServersOnLaunch;
+            MinimizeToTrayToggle.IsOn = App.Instance.Settings.Current.MinimizeToTray;
+            CloseToTrayToggle.IsOn = App.Instance.Settings.Current.CloseToTray;
             SettingsPathText.Text = App.Instance.Settings.DataDirectory;
             SelectLanguage(appearance.Language);
             PreviewLabel.Text = App.Instance.Localization.Translate("Vista previa");
@@ -113,7 +116,22 @@ public sealed partial class SettingsPage : Page
                 : "Los servidores no se iniciarán automáticamente.");
     }
 
-    private async void OnAccentClick(object sender, RoutedEventArgs e)
+    private void OnTraySettingToggled(object sender, RoutedEventArgs e)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        var settings = App.Instance.Settings.Current;
+        settings.MinimizeToTray = MinimizeToTrayToggle.IsOn;
+        settings.CloseToTray = CloseToTrayToggle.IsOn;
+        App.Instance.Settings.Save(settings);
+        App.Instance.MainWindow?.RefreshTraySettings();
+        ShowStatus(InfoBarSeverity.Success, "Preferencia guardada", "La opción de bandeja del sistema se ha actualizado.");
+    }
+
+    private void OnAccentClick(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: string key })
         {
@@ -156,28 +174,26 @@ public sealed partial class SettingsPage : Page
             return;
         }
 
-        var restart = await DialogHelper.ConfirmAsync(
-            "Aplicar color de énfasis",
-            "El color se aplicará a todos los controles al reiniciar YFTPd. Si hay servidores en marcha, se detendrán. ¿Quieres reiniciar ahora?",
-            "Reiniciar ahora",
-            "Más tarde");
-
-        if (restart)
-        {
-            await App.Instance.RestartApplicationAsync();
-            return;
-        }
-
-        ShowStatus(InfoBarSeverity.Success, "Color guardado", "Se aplicará al reiniciar YFTPd.");
+        ShowStatus(InfoBarSeverity.Success, "Color actualizado", "El color se ha aplicado al instante.");
     }
 
     private void UpdateAccentSelection(string key)
     {
         var isDark = IsDarkTheme();
+        var selectedBackground = Application.Current.Resources.TryGetValue("ControlFillColorSecondaryBrush", out var fill)
+            ? fill as Brush
+            : null;
 
-        foreach (var button in AccentPanel.Children.OfType<Button>())
+        foreach (var tile in AccentPanel.Children.OfType<Border>())
         {
-            if (button.Tag is not string optionKey)
+            if (tile.Child is not StackPanel item)
+            {
+                continue;
+            }
+
+            var button = item.Children.OfType<Button>().FirstOrDefault();
+            var label = item.Children.OfType<TextBlock>().FirstOrDefault();
+            if (button?.Tag is not string optionKey)
             {
                 continue;
             }
@@ -185,6 +201,7 @@ public sealed partial class SettingsPage : Page
             var option = AccentPalette.Get(optionKey);
             var selected = string.Equals(optionKey, key, StringComparison.OrdinalIgnoreCase);
 
+            tile.Background = selected ? selectedBackground : null;
             button.BorderBrush = new SolidColorBrush(selected
                 ? (isDark ? Colors.White : Color.FromArgb(255, 15, 23, 42))
                 : Color.FromArgb(60, 128, 128, 128));
@@ -193,13 +210,18 @@ public sealed partial class SettingsPage : Page
                 ? new FontIcon
                 {
                     Glyph = "\uE73E",
-                    FontSize = 13,
+                    FontSize = 12,
                     Foreground = new SolidColorBrush(AccentPalette.ContrastForeground(option.Light)),
                 }
                 : null;
-        }
 
-        AccentNameText.Text = AccentPalette.Get(key).Name;
+            if (label is not null)
+            {
+                label.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal;
+                label.Foreground = (Brush)Application.Current.Resources[
+                    selected ? "TextFillColorPrimaryBrush" : "TextFillColorSecondaryBrush"];
+            }
+        }
     }
 
     private void UpdatePreviewButtonAccent()
@@ -260,6 +282,9 @@ public sealed partial class SettingsPage : Page
         AccentPanel.Children.Clear();
         var current = App.Instance.Settings.Current.Appearance.Accent;
         var isDark = IsDarkTheme();
+        var selectedBackground = Application.Current.Resources.TryGetValue("ControlFillColorSecondaryBrush", out var fill)
+            ? fill as Brush
+            : null;
 
         foreach (var option in AccentPalette.All)
         {
@@ -269,12 +294,12 @@ public sealed partial class SettingsPage : Page
 
             var button = new Button
             {
-                Width = 40,
-                Height = 40,
+                Width = 36,
+                Height = 36,
                 MinWidth = 0,
                 MinHeight = 0,
                 Padding = new Thickness(0),
-                CornerRadius = new CornerRadius(20),
+                CornerRadius = new CornerRadius(18),
                 Background = new SolidColorBrush(color),
                 BorderBrush = new SolidColorBrush(selected
                     ? (isDark ? Colors.White : Color.FromArgb(255, 15, 23, 42))
@@ -285,7 +310,7 @@ public sealed partial class SettingsPage : Page
                     ? new FontIcon
                     {
                         Glyph = "\uE73E",
-                        FontSize = 13,
+                        FontSize = 12,
                         Foreground = new SolidColorBrush(contrast),
                     }
                     : null,
@@ -294,10 +319,36 @@ public sealed partial class SettingsPage : Page
             button.Click += OnAccentClick;
             ToolTipService.SetToolTip(button, option.Name);
             AutomationProperties.SetName(button, "Color " + option.Name);
-            AccentPanel.Children.Add(button);
-        }
 
-        AccentNameText.Text = AccentPalette.Get(current).Name;
+            var label = new TextBlock
+            {
+                Text = option.Name,
+                MaxWidth = 64,
+                FontSize = 10,
+                TextAlignment = TextAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
+            };
+
+            var item = new StackPanel
+            {
+                Spacing = 4,
+                HorizontalAlignment = HorizontalAlignment.Center,
+            };
+            item.Children.Add(button);
+            item.Children.Add(label);
+
+            var tile = new Border
+            {
+                MinWidth = 48,
+                Padding = new Thickness(4, 6, 4, 6),
+                CornerRadius = new CornerRadius(8),
+                Background = selected ? selectedBackground : null,
+                Child = item,
+            };
+
+            AccentPanel.Children.Add(tile);
+        }
     }
 
     private void UpdatePreviewCaption()
@@ -376,6 +427,8 @@ public sealed partial class SettingsPage : Page
             StatusIcon.Foreground = brush;
             StatusCard.BorderBrush = brush;
         }
+
+        StatusCard.StartBringIntoView();
     }
 
     private void OnStatusCloseClick(object sender, RoutedEventArgs e)

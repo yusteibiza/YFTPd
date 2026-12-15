@@ -67,7 +67,7 @@
                             x:Name="FtpStatusDot"
                             Width="7"
                             Height="7"
-                            Fill="{ThemeResource TextFillColorTertiaryBrush}" />
+                            Fill="{ThemeResource TextFillColorSecondaryBrush}" />
                         <TextBlock
                             FontSize="11"
                             FontWeight="SemiBold"
@@ -81,7 +81,7 @@
                             x:Name="SftpStatusDot"
                             Width="7"
                             Height="7"
-                            Fill="{ThemeResource TextFillColorTertiaryBrush}" />
+                            Fill="{ThemeResource TextFillColorSecondaryBrush}" />
                         <TextBlock
                             FontSize="11"
                             FontWeight="SemiBold"
@@ -163,7 +163,7 @@
                                     Width="7"
                                     Height="7"
                                     VerticalAlignment="Center"
-                                    Fill="{ThemeResource TextFillColorTertiaryBrush}" />
+                                    Fill="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <TextBlock
                                     x:Name="PaneStatusText"
                                     FontSize="12"

@@ -10,6 +10,7 @@ public sealed partial class LogsPage : Page
 {
     private readonly ObservableCollection<LogEntry> _rows = new();
     private string _filter = "All";
+    private bool _descending = true;
     private bool _loaded;
 
     public LogsPage()
@@ -48,16 +49,27 @@ public sealed partial class LogsPage : Page
                 return;
             }
 
-            _rows.Add(entry);
-            while (_rows.Count > 2000)
+            if (_descending)
             {
-                _rows.RemoveAt(0);
+                _rows.Insert(0, entry);
+                while (_rows.Count > 2000)
+                {
+                    _rows.RemoveAt(_rows.Count - 1);
+                }
+            }
+            else
+            {
+                _rows.Add(entry);
+                while (_rows.Count > 2000)
+                {
+                    _rows.RemoveAt(0);
+                }
             }
 
             UpdateCounts();
             if (FollowCheck.IsChecked == true)
             {
-                ScrollToEnd();
+                ScrollToNewest();
             }
         });
     }
@@ -65,19 +77,28 @@ public sealed partial class LogsPage : Page
     private void Reload()
     {
         _rows.Clear();
-        foreach (var entry in App.Instance.Logs.Snapshot())
+        var entries = App.Instance.Logs.Snapshot().Where(Matches);
+        entries = _descending
+            ? entries.OrderByDescending(entry => entry.Timestamp)
+            : entries.OrderBy(entry => entry.Timestamp);
+        foreach (var entry in entries)
         {
-            if (Matches(entry))
-            {
-                _rows.Add(entry);
-            }
+            _rows.Add(entry);
         }
 
         UpdateCounts();
         if (FollowCheck.IsChecked == true)
         {
-            ScrollToEnd();
+            ScrollToNewest();
         }
+    }
+
+    private void OnSortClick(object sender, RoutedEventArgs e)
+    {
+        _descending = !_descending;
+        SortText.Text = App.Instance.Localization.Translate(
+            _descending ? "Más recientes primero" : "Más antiguos primero");
+        Reload();
     }
 
     private void OnFilterChanged(object sender, SelectionChangedEventArgs e)
@@ -98,7 +119,7 @@ public sealed partial class LogsPage : Page
     {
         if (FollowCheck.IsChecked == true)
         {
-            ScrollToEnd();
+            ScrollToNewest();
         }
     }
 
@@ -141,14 +162,15 @@ public sealed partial class LogsPage : Page
         EmptyState.Visibility = _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void ScrollToEnd()
+    private void ScrollToNewest()
     {
         if (_rows.Count == 0)
         {
             return;
         }
 
-        DispatcherQueue.TryEnqueue(() => LogList.ScrollIntoView(_rows[^1]));
+        var target = _descending ? _rows[0] : _rows[^1];
+        DispatcherQueue.TryEnqueue(() => LogList.ScrollIntoView(target));
     }
 
     private bool Matches(LogEntry entry)
