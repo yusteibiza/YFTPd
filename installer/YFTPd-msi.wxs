@@ -3,7 +3,7 @@
   <Package
       Name="YFTPd"
       Manufacturer="YFTPd"
-      Version="1.0.6"
+      Version="1.0.7"
       UpgradeCode="94584123-78CC-4BF4-B96F-9A4C9124F893"
       Scope="perUser"
       Compressed="yes">
@@ -39,5 +39,6 @@
           WorkingDirectory="INSTALLFOLDER" />
       <RegistryValue Root="HKCU" Key="Software\YFTPd" Name="installed" Type="integer" Value="1" KeyPath="yes" />
     </Component>
+
   </Package>
 </Wix>

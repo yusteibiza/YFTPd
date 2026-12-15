@@ -1,5 +1,5 @@
 #define MyAppName "YFTPd"
-#define MyAppVersion "1.0.6"
+#define MyAppVersion "1.0.7"
 #define MyAppPublisher "YFTPd"
 #define MyAppExeName "YFTPd.exe"
 
@@ -9,7 +9,7 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-VersionInfoVersion=1.0.6.0
+VersionInfoVersion=1.0.7.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription=Instalador de YFTPd para Windows
 VersionInfoProductName={#MyAppName}
@@ -47,9 +47,9 @@ Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; Gr
 Source: "..\build\app-x64\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\YFTPd"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Comment: "Servidor FTP y SFTP"
+Name: "{group}\YFTPd"; Filename: "{app}\Iniciar YFTPd.cmd"; IconFilename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Comment: "Servidor FTP y SFTP"
 Name: "{group}\Desinstalar YFTPd"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\YFTPd"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{autodesktop}\YFTPd"; Filename: "{app}\Iniciar YFTPd.cmd"; IconFilename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "Iniciar YFTPd"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Iniciar YFTPd.cmd"; Description: "Iniciar YFTPd"; Flags: nowait postinstall skipifsilent runhidden

@@ -122,6 +122,10 @@ SFTP:  sftp://yftpd@192.168.1.50:2222
 
 Usa el usuario y la contraseña de **Cuenta y permisos**. Los botones de copiar de Inicio facilitan pegar la dirección y la contraseña del primer usuario; para el resto, abre **Cuenta y permisos**.
 
+### Instalación
+
+Para instalar, usa `Instalar YFTPd.cmd`: pregunta si quieres crear un acceso directo en el escritorio y lanza el MSI sin que SmartScreen bloquee la instalación. El instalador EXE clásico también muestra esa opción en la página de tareas.
+
 ### Tarjeta de red
 
 En **Ajustes → Red** puedes elegir la tarjeta que se usa como dirección local principal. Por defecto se elige automáticamente la tarjeta con conexión a la red (se descartan las interfaces VPN punto a punto). El servidor sigue escuchando en todas las interfaces; la tarjeta elegida se muestra en Inicio y se anuncia en el modo pasivo FTP.
