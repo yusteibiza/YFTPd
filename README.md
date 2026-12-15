@@ -76,7 +76,7 @@ Este comando:
 - Elimina las carpetas de idioma que no corresponden a los seis idiomas soportados.
 - Genera el instalador `build\YFTPd-Setup-x64.exe` con Inno Setup 6.
 
-El instalador es **un único EXE**: requiere administrador (UAC), pregunta si quieres instalar para todos los usuarios o solo para el usuario actual y muestra la casilla del acceso directo en el escritorio. Para todos los usuarios instala en `C:\Program Files\YFTPd`; para el usuario actual, en `%LOCALAPPDATA%\Programs\YFTPd`. Crea el acceso directo del menú Inicio correspondiente. Al no estar firmado con un certificado de confianza, Windows SmartScreen puede pedir confirmación la primera vez: elige **Más información → Ejecutar de todas formas**.
+El instalador es **un único EXE**: lleva un manifiesto `requireAdministrator`, así que Windows muestra el UAC al abrirlo (antes de crear su carpeta temporal), pregunta si quieres instalar para todos los usuarios o solo para el usuario actual y muestra la casilla del acceso directo en el escritorio. Para todos los usuarios instala en `C:\Program Files\YFTPd`; para el usuario actual, en `%LOCALAPPDATA%\Programs\YFTPd`. Crea el acceso directo del menú Inicio correspondiente. Al no estar firmado con un certificado de confianza, Windows SmartScreen puede pedir confirmación la primera vez: elige **Más información → Ejecutar de todas formas**.
 
 ### Publicar una versión autocontenida sin instalador
 
