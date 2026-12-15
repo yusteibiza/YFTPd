@@ -299,7 +299,11 @@ public sealed class ServerManager : IAsyncDisposable
                 Port = settings.SftpPort,
                 RootDirectory = users[0].RootFolder,
                 MaxConnections = settings.SftpMaxConnections,
-                EnableLogging = true,
+                // La librería escribe una línea por cada paquete SFTP. Con
+                // muchas copias eso genera miles de entradas por segundo y
+                // bloquea la interfaz. Los eventos importantes se registran
+                // desde YFTPd (inicio, parada, errores).
+                EnableLogging = false,
                 EnableAuditLog = false,
                 AuditLogPath = Path.Combine(_hostKeysDirectory, "sftp-audit.log"),
                 ConnectionTimeoutSeconds = settings.SftpIdleTimeoutSeconds,

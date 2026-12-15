@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -9,6 +10,8 @@ namespace YFTPd.App.Pages;
 public sealed partial class LogsPage : Page
 {
     private readonly ObservableCollection<LogEntry> _rows = new();
+    private readonly ConcurrentQueue<LogEntry> _pending = new();
+    private int _flushScheduled;
     private string _filter = "All";
     private bool _descending = true;
     private bool _loaded;
@@ -22,6 +25,8 @@ public sealed partial class LogsPage : Page
     {
         base.OnNavigatedTo(e);
         LogList.ItemsSource = _rows;
+        _pending.Clear();
+        Interlocked.Exchange(ref _flushScheduled, 0);
         App.Instance.Logs.EntryAdded += OnLogEntryAdded;
         _loaded = true;
 
@@ -37,16 +42,44 @@ public sealed partial class LogsPage : Page
     {
         App.Instance.Logs.EntryAdded -= OnLogEntryAdded;
         _loaded = false;
+        _pending.Clear();
+        Interlocked.Exchange(ref _flushScheduled, 0);
         base.OnNavigatedFrom(e);
     }
 
     private void OnLogEntryAdded(LogEntry entry)
     {
-        DispatcherQueue.TryEnqueue(() =>
+        if (!_loaded)
         {
-            if (!_loaded || !Matches(entry))
+            return;
+        }
+
+        _pending.Enqueue(entry);
+
+        if (Interlocked.Exchange(ref _flushScheduled, 1) == 0)
+        {
+            DispatcherQueue.TryEnqueue(FlushPending);
+        }
+    }
+
+    private void FlushPending()
+    {
+        if (!_loaded)
+        {
+            _pending.Clear();
+            Interlocked.Exchange(ref _flushScheduled, 0);
+            return;
+        }
+
+        // Insertar y refrescar la lista en lotes evita que miles de entradas
+        // por segundo bloqueen el hilo de interfaz.
+        var processed = 0;
+        while (processed < 200 && _pending.TryDequeue(out var entry))
+        {
+            processed++;
+            if (!Matches(entry))
             {
-                return;
+                continue;
             }
 
             if (_descending)
@@ -65,17 +98,24 @@ public sealed partial class LogsPage : Page
                     _rows.RemoveAt(0);
                 }
             }
+        }
 
-            UpdateCounts();
-            if (FollowCheck.IsChecked == true)
-            {
-                ScrollToNewest();
-            }
-        });
+        UpdateCounts();
+        if (FollowCheck.IsChecked == true)
+        {
+            ScrollToNewest();
+        }
+
+        Interlocked.Exchange(ref _flushScheduled, 0);
+        if (!_pending.IsEmpty && Interlocked.Exchange(ref _flushScheduled, 1) == 0)
+        {
+            DispatcherQueue.TryEnqueue(FlushPending);
+        }
     }
 
     private void Reload()
     {
+        _pending.Clear();
         _rows.Clear();
         var entries = App.Instance.Logs.Snapshot().Where(Matches);
         entries = _descending
