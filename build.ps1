@@ -94,6 +94,14 @@ if (-not $iscc) {
 }
 
 Write-Host "== Generando instalador con $iscc ==" -ForegroundColor Cyan
+$patchScript = Join-Path $root "tools\patch-installer-admin.ps1"
+if (Test-Path $patchScript) {
+    & $patchScript -InnoSetupDir (Split-Path $iscc)
+    if ($LASTEXITCODE -ne 0) {
+        throw "No se pudo marcar el cargador de Inno como administrador."
+    }
+}
+
 Push-Location $installerDir
 try {
     & $iscc "YFTPd.iss"
@@ -107,17 +115,6 @@ finally {
 
 if (-not (Test-Path $setupFile)) {
     throw "No se generó el instalador esperado: $setupFile"
-}
-
-# Inno Setup usa un cargador con manifiesto asInvoker y eleva después de
-# extraer el temporal. Se cambia a requireAdministrator para que el UAC
-# aparezca al ejecutar el EXE y el temporal se cree ya con permisos.
-$patchScript = Join-Path $root "tools\patch-installer-admin.ps1"
-if (Test-Path $patchScript) {
-    & $patchScript -ExePath $setupFile
-    if ($LASTEXITCODE -ne 0) {
-        throw "No se pudo marcar el instalador como administrador."
-    }
 }
 
 $setup = Get-Item $setupFile

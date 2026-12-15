@@ -19,6 +19,7 @@ DefaultGroupName=YFTPd
 DisableProgramGroupPage=yes
 DisableDirPage=yes
 PrivilegesRequired=admin
+DisablePrecompiledFileVerifications=setupldr
 OutputDir=..\build
 OutputBaseFilename=YFTPd-Setup-x64
 SetupIconFile=..\src\YFTPd.App\Assets\AppIcon.ico
