@@ -76,15 +76,7 @@ Este comando:
 - Elimina las carpetas de idioma que no corresponden a los seis idiomas soportados.
 - Genera el instalador `build\YFTPd-Setup-x64.exe` con Inno Setup 6.
 
-El instalador es **por usuario** (no requiere administrador), instala en `%LOCALAPPDATA%\Programs\YFTPd`, crea el acceso directo del menú Inicio y permite crear uno en el escritorio. Al no estar firmado con un certificado de confianza, Windows SmartScreen puede pedir confirmación la primera vez: elige **Más información → Ejecutar de todas formas**.
-
-Si SmartScreen bloquea el `.exe`, usa el instalador **MSI**:
-
-```text
-build\YFTPd-Setup-x64.msi
-```
-
-El MSI se ejecuta con Windows Installer y no pasa por SmartScreen. Está generado con WiX a partir de `installer\YFTPd-msi.wxs`.
+El instalador es **un único EXE**: requiere administrador (UAC), pregunta si quieres instalar para todos los usuarios o solo para el usuario actual y muestra la casilla del acceso directo en el escritorio. Para todos los usuarios instala en `C:\Program Files\YFTPd`; para el usuario actual, en `%LOCALAPPDATA%\Programs\YFTPd`. Crea el acceso directo del menú Inicio correspondiente. Al no estar firmado con un certificado de confianza, Windows SmartScreen puede pedir confirmación la primera vez: elige **Más información → Ejecutar de todas formas**.
 
 ### Publicar una versión autocontenida sin instalador
 
@@ -124,7 +116,7 @@ Usa el usuario y la contraseña de **Cuenta y permisos**. Los botones de copiar 
 
 ### Instalación
 
-Para instalar, usa `Instalar YFTPd.cmd`: el instalador pide permisos de administrador (UAC), pregunta si quieres instalar para todos los usuarios o solo para el usuario actual, pregunta también si quieres un acceso directo en el escritorio y lanza el MSI sin que SmartScreen bloquee la instalación. Para todos los usuarios se instala en `C:\Program Files\YFTPd`. El instalador EXE clásico también exige administrador y muestra la casilla del acceso directo.
+Ejecuta `YFTPd-Setup-x64.exe`, acepta el aviso de administrador (UAC) y elige si quieres instalar para todos los usuarios o solo para el usuario actual. Marca la casilla si quieres un acceso directo en el escritorio.
 
 ### Tarjeta de red
 
