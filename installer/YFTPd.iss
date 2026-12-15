@@ -1,5 +1,5 @@
 #define MyAppName "YFTPd"
-#define MyAppVersion "1.0.7"
+#define MyAppVersion "1.0.8"
 #define MyAppPublisher "YFTPd"
 #define MyAppExeName "YFTPd.exe"
 
@@ -9,7 +9,7 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-VersionInfoVersion=1.0.7.0
+VersionInfoVersion=1.0.8.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription=Instalador de YFTPd para Windows
 VersionInfoProductName={#MyAppName}

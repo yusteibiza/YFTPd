@@ -237,7 +237,7 @@
                                     x:Name="PublicAddressBox"
                                     Width="360"
                                     HorizontalAlignment="Left"
-                                    PlaceholderText="ej. yusteibiza.ddns.net o 88.22.36.33" />
+                                    PlaceholderText="ej. mi-servidor.ddns.net o 203.0.113.10" />
                                 <TextBlock
                                     Style="{StaticResource MutedTextStyle}"
                                     Text="Vacío = usar la IP local de la tarjeta seleccionada en Ajustes → Red. Se resuelve al iniciar el servidor y se aplica al reiniciarlo." />
