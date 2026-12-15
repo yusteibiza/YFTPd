@@ -486,7 +486,6 @@ public sealed partial class SettingsPage : Page
             StatusCard.BorderBrush = brush;
         }
 
-        StatusCard.StartBringIntoView();
     }
 
     private void OnStatusCloseClick(object sender, RoutedEventArgs e)

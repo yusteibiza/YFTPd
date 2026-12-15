@@ -417,7 +417,7 @@
                                 Glyph="&#xE8B7;" />
                         </Border>
                         <StackPanel Grid.Column="1" Spacing="4">
-                            <TextBlock Style="{StaticResource CardTitleStyle}" Text="YFTPd 1.2.0" />
+                            <TextBlock Style="{StaticResource CardTitleStyle}" Text="YFTPd 1.3.0" />
                             <TextBlock
                                 Style="{StaticResource MutedTextStyle}"
                                 Text="Servidor FTP y SFTP para Windows · .NET 10 · WinUI 3" />

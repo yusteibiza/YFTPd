@@ -231,7 +231,7 @@
                                     <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Dirección pública FTP (opcional)" />
                                     <controls:HelpButton
                                         HelpTitle="Dirección pública FTP"
-                                        HelpText="Es la IP o el nombre de internet que el servidor anuncia a los clientes externos en el modo pasivo. El Explorador de Windows no corrige una IP privada, así que para conectarte desde fuera debes indicar aquí tu IP pública o tu DDNS. FileZilla suele corregirlo automáticamente." />
+                                        HelpText="Es la IP o el nombre de internet que el servidor anuncia a los clientes externos en el modo pasivo. El Explorador de Windows no corrige una IP privada, así que para conectarte desde fuera debes indicar aquí tu IP pública o tu DDNS. Si pruebas desde el mismo PC o desde la misma red, usa la IP local (por ejemplo 192.168.x.x); el router puede no permitir volver a entrar por la IP pública." />
                                 </StackPanel>
                                 <TextBox
                                     x:Name="PublicAddressBox"
