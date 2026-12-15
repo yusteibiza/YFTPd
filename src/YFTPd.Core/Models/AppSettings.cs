@@ -119,6 +119,9 @@ public sealed class FtpSettings
 
     public int MaxConnections { get; set; } = 20;
 
+    /// <summary>IP o nombre público que se anuncia en PASV a clientes de fuera; vacío = IP local.</summary>
+    public string PublicAddress { get; set; } = string.Empty;
+
     public FtpSettings Clone() => (FtpSettings)MemberwiseClone();
 }
 

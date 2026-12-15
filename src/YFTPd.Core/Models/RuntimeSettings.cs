@@ -61,6 +61,8 @@ public sealed record RuntimeSettings
 
     public int FtpMaxConnections { get; init; }
 
+    public string FtpPublicAddress { get; init; } = string.Empty;
+
     public bool SftpEnabled { get; init; }
 
     public int SftpPort { get; init; }
@@ -97,6 +99,7 @@ public sealed record RuntimeSettings
             FtpPassivePortStart = settings.Ftp.PassivePortStart,
             FtpPassivePortEnd = settings.Ftp.PassivePortEnd,
             FtpMaxConnections = settings.Ftp.MaxConnections,
+            FtpPublicAddress = settings.Ftp.PublicAddress,
             SftpEnabled = settings.Sftp.Enabled,
             SftpPort = settings.Sftp.Port,
             SftpMaxConnections = settings.Sftp.MaxConnections,

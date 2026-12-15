@@ -134,10 +134,7 @@ public sealed class ServerManager : IAsyncDisposable
             }
 
             var advertisedAddress = NetworkUtilities.GetPrimaryLanAddress(settings.NetworkInterfaceId);
-            IPAddress? advertisedIp = IPAddress.TryParse(advertisedAddress, out var parsedAddress) &&
-                !IPAddress.IsLoopback(parsedAddress)
-                ? parsedAddress
-                : null;
+            var publicIp = await ResolvePublicAddressAsync(settings.FtpPublicAddress, cancellationToken).ConfigureAwait(false);
 
             var collection = new ServiceCollection();
             collection.AddLogging(builder =>
@@ -161,9 +158,9 @@ public sealed class ServerManager : IAsyncDisposable
             {
                 options.PasvMinPort = settings.FtpPassivePortStart;
                 options.PasvMaxPort = settings.FtpPassivePortEnd;
-                if (advertisedIp is not null)
+                if (publicIp is not null)
                 {
-                    options.PublicAddress = advertisedIp;
+                    options.PublicAddress = publicIp;
                 }
             });
             collection.AddFtpServer(builder => builder.UseDotNetFileSystem());
@@ -193,7 +190,10 @@ public sealed class ServerManager : IAsyncDisposable
             NotifyStatus();
             _log.Info("FTP", $"Servidor FTP escuchando en 0.0.0.0:{settings.FtpPort}.");
             _log.Info("FTP", $"Rango pasivo: {settings.FtpPassivePortStart}-{settings.FtpPassivePortEnd}.");
-            _log.Info("FTP", $"Interfaz local anunciada: {advertisedAddress}.");
+            _log.Info("FTP", $"Interfaz local: {advertisedAddress}.");
+            _log.Info("FTP", publicIp is null
+                ? "Dirección pública FTP: no configurada; los clientes externos recibirán la IP local."
+                : $"Dirección pública FTP: {publicIp}.");
             _log.Info("FTP", $"Usuarios: {string.Join(", ", users.Select(user => user.Username))}.");
             foreach (var user in users)
             {
@@ -482,6 +482,46 @@ public sealed class ServerManager : IAsyncDisposable
     {
         await StopAllAsync().ConfigureAwait(false);
         _gate.Dispose();
+    }
+
+    private static async Task<IPAddress?> ResolvePublicAddressAsync(string value, CancellationToken cancellationToken)
+    {
+        var text = value?.Trim();
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        if (IPAddress.TryParse(text, out var parsed))
+        {
+            if (parsed.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !IPAddress.IsLoopback(parsed))
+            {
+                return parsed;
+            }
+
+            throw new InvalidOperationException("La dirección pública FTP debe ser una IPv4 o un nombre que resuelva a IPv4.");
+        }
+
+        try
+        {
+            var addresses = await Dns.GetHostAddressesAsync(text, cancellationToken).ConfigureAwait(false);
+            var address = addresses.FirstOrDefault(candidate =>
+                candidate.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork &&
+                !IPAddress.IsLoopback(candidate));
+
+            return address ?? throw new InvalidOperationException(
+                $"La dirección pública FTP '{text}' no resuelve a ninguna IPv4.");
+        }
+        catch (InvalidOperationException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException(
+                $"No se pudo resolver la dirección pública FTP '{text}': {ex.Message}",
+                ex);
+        }
     }
 
     private static void EnsureUserFolder(RuntimeUser user, string protocol)

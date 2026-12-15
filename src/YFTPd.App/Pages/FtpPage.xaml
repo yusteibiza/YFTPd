@@ -224,10 +224,27 @@
                                 </Grid>
                             </StackPanel>
                         </Border>
+
+                        <Border Style="{StaticResource InnerPanelStyle}">
+                            <StackPanel Spacing="8">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Dirección pública FTP (opcional)" />
+                                    <controls:HelpButton
+                                        HelpTitle="Dirección pública FTP"
+                                        HelpText="Es la IP o el nombre de internet que el servidor anuncia a los clientes externos en el modo pasivo. El Explorador de Windows no corrige una IP privada, así que para conectarte desde fuera debes indicar aquí tu IP pública o tu DDNS. FileZilla suele corregirlo automáticamente." />
+                                </StackPanel>
+                                <TextBox
+                                    x:Name="PublicAddressBox"
+                                    Width="360"
+                                    HorizontalAlignment="Left"
+                                    PlaceholderText="ej. yusteibiza.ddns.net o 88.22.36.33" />
+                                <TextBlock
+                                    Style="{StaticResource MutedTextStyle}"
+                                    Text="Vacío = usar la IP local de la tarjeta seleccionada en Ajustes → Red. Se resuelve al iniciar el servidor y se aplica al reiniciarlo." />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Border>
-
-                <!--  Usuarios y permisos  -->
                 <Border Style="{StaticResource CardBorderStyle}">
                     <StackPanel Spacing="12">
                         <StackPanel Orientation="Horizontal" Spacing="8">

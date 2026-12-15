@@ -39,6 +39,7 @@ public sealed partial class FtpPage : Page
         PassiveStartBox.Value = settings.Ftp.PassivePortStart;
         PassiveEndBox.Value = settings.Ftp.PassivePortEnd;
         MaxConnectionsBox.Value = settings.Ftp.MaxConnections;
+        PublicAddressBox.Text = settings.Ftp.PublicAddress;
     }
 
     private bool ReadControls()
@@ -49,6 +50,7 @@ public sealed partial class FtpPage : Page
         settings.Ftp.PassivePortStart = ReadInt(PassiveStartBox, settings.Ftp.PassivePortStart);
         settings.Ftp.PassivePortEnd = ReadInt(PassiveEndBox, settings.Ftp.PassivePortEnd);
         settings.Ftp.MaxConnections = ReadInt(MaxConnectionsBox, settings.Ftp.MaxConnections);
+        settings.Ftp.PublicAddress = PublicAddressBox.Text.Trim();
         return true;
     }
 

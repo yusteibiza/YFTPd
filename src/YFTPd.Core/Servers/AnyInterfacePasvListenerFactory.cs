@@ -38,7 +38,16 @@ public sealed class AnyInterfacePasvListenerFactory : IPasvListenerFactory
 
         var maxPort = Math.Max(_options.PasvMaxPort.GetValueOrDefault(), minPort);
         var hasRange = minPort > 0 && maxPort >= minPort;
-        var publicAddress = _options.PublicAddress ?? connection.LocalEndPoint.Address;
+        var publicAddress = connection.LocalEndPoint.Address;
+
+        // Solo se anuncia la dirección pública a clientes que llegan desde
+        // fuera. Los clientes de la misma red reciben la IP local, que es la
+        // que pueden alcanzar sin depender del NAT del router.
+        if (_options.PublicAddress is not null &&
+            !IsPrivateOrLoopback(connection.RemoteEndPoint.Address))
+        {
+            publicAddress = _options.PublicAddress;
+        }
 
         if (port > 0 || !hasRange)
         {
@@ -76,5 +85,25 @@ public sealed class AnyInterfacePasvListenerFactory : IPasvListenerFactory
 
         _log?.LogWarning("No hay puertos pasivos libres en el rango {Min}-{Max}.", minPort, maxPort);
         throw new SocketException((int)SocketError.AddressAlreadyInUse);
+    }
+
+    private static bool IsPrivateOrLoopback(IPAddress address)
+    {
+        if (IPAddress.IsLoopback(address))
+        {
+            return true;
+        }
+
+        if (address.AddressFamily != AddressFamily.InterNetwork)
+        {
+            return false;
+        }
+
+        var bytes = address.GetAddressBytes();
+        return bytes[0] == 10 ||
+            (bytes[0] == 172 && bytes[1] is >= 16 and <= 31) ||
+            (bytes[0] == 192 && bytes[1] == 168) ||
+            (bytes[0] == 100 && bytes[1] is >= 64 and <= 127) ||
+            (bytes[0] == 169 && bytes[1] == 254);
     }
 }

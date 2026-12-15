@@ -84,6 +84,7 @@ public static partial class SettingsValidator
         if (settings.Ftp.Enabled)
         {
             ValidatePassiveRange(result, settings);
+            ValidatePublicAddress(result, settings);
         }
 
         if (settings.Ftp.MaxConnections is < 1 or > 200)
@@ -167,6 +168,30 @@ public static partial class SettingsValidator
         else if (port < 1024)
         {
             result.Warning($"{name}Port", $"El puerto {port} es menor que 1024 y puede requerir permisos de administrador.");
+        }
+    }
+
+    private static void ValidatePublicAddress(ValidationResult result, AppSettings settings)
+    {
+        var text = settings.Ftp.PublicAddress.Trim();
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return;
+        }
+
+        if (IPAddress.TryParse(text, out var address))
+        {
+            if (address.AddressFamily != AddressFamily.InterNetwork || IPAddress.IsLoopback(address))
+            {
+                result.Error("FtpPublicAddress", "La dirección pública FTP debe ser una IPv4 pública o un nombre DDNS.");
+            }
+
+            return;
+        }
+
+        if (Uri.CheckHostName(text) != UriHostNameType.Dns)
+        {
+            result.Error("FtpPublicAddress", "La dirección pública FTP no es una IP ni un nombre válido.");
         }
     }
 
