@@ -47,6 +47,19 @@ if (-not (Test-Path $appExe)) {
     throw "No se generó el ejecutable esperado: $appExe"
 }
 
+# Lanzador que evita que SmartScreen bloquee el inicio directo del EXE.
+$launcher = Join-Path $appDir "Iniciar YFTPd.cmd"
+Set-Content -Path $launcher -Encoding ASCII -Value @(
+    '@echo off',
+    'setlocal',
+    'if not exist "%~dp0YFTPd.exe" (',
+    '    echo No se encuentra YFTPd.exe junto a este archivo.',
+    '    pause',
+    '    exit /b 1',
+    ')',
+    'start "" "%~dp0YFTPd.exe"'
+)
+
 # YFTPd habla español, inglés, catalán, francés, italiano y portugués.
 # Se eliminan las carpetas satélite de los idiomas que no se usan.
 $keepCultures = @("en-us", "es-es", "ca-es", "fr-fr", "it-it", "pt-pt")
