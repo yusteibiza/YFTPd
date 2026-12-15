@@ -76,7 +76,7 @@ Este comando:
 - Elimina las carpetas de idioma que no corresponden a los seis idiomas soportados.
 - Genera el instalador `build\YFTPd-Setup-x64.exe` con Inno Setup 6.
 
-El instalador es **un único EXE**: lleva un manifiesto `requireAdministrator`, así que Windows muestra el UAC al abrirlo (antes de crear su carpeta temporal), pregunta si quieres instalar para todos los usuarios o solo para el usuario actual y muestra la casilla del acceso directo en el escritorio. Para todos los usuarios instala en `C:\Program Files\YFTPd`; para el usuario actual, en `%LOCALAPPDATA%\Programs\YFTPd`. Crea el acceso directo del menú Inicio correspondiente. Al no estar firmado con un certificado de confianza, Windows SmartScreen puede pedir confirmación la primera vez: elige **Más información → Ejecutar de todas formas**.
+El instalador es **un único EXE**: lleva un manifiesto `requireAdministrator`, así que Windows muestra el UAC al abrirlo (antes de crear su carpeta temporal), pregunta si quieres instalar para todos los usuarios o solo para el usuario actual y muestra la casilla del acceso directo en el escritorio. Si eliges todos los usuarios, también podrás cambiar la carpeta de instalación; por defecto es `C:\Program Files\YFTPd`. Para todos los usuarios instala en `C:\Program Files\YFTPd`; para el usuario actual, en `%LOCALAPPDATA%\Programs\YFTPd`. Crea el acceso directo del menú Inicio correspondiente. Al no estar firmado con un certificado de confianza, Windows SmartScreen puede pedir confirmación la primera vez: elige **Más información → Ejecutar de todas formas**.
 
 ### Publicar una versión autocontenida sin instalador
 
@@ -108,8 +108,8 @@ El **tema** y el **color de énfasis** se aplican al instante, sin reiniciar: lo
 Ejemplo de conexión:
 
 ```text
-FTP:   ftp://yftpd@192.168.1.50:2121
-SFTP:  sftp://yftpd@192.168.1.50:2222
+FTP:   ftp://192.168.1.50:2121
+SFTP:  sftp://192.168.1.50:2222
 ```
 
 Usa el usuario y la contraseña de **Cuenta y permisos**. Los botones de copiar de Inicio facilitan pegar la dirección y la contraseña del primer usuario; para el resto, abre **Cuenta y permisos**.

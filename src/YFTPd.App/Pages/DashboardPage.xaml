@@ -404,7 +404,7 @@
                                         FontFamily="Consolas"
                                         FontSize="13"
                                         IsTextSelectionEnabled="True"
-                                        Text="ftp://usuario@equipo:2121" />
+                                        Text="ftp://equipo:2121" />
                                 </StackPanel>
                                 <Button
                                     Grid.Column="2"
@@ -440,7 +440,7 @@
                                         FontFamily="Consolas"
                                         FontSize="13"
                                         IsTextSelectionEnabled="True"
-                                        Text="sftp://usuario@equipo:2222" />
+                                        Text="sftp://equipo:2222" />
                                 </StackPanel>
                                 <Button
                                     Grid.Column="2"

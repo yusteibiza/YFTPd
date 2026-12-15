@@ -110,9 +110,8 @@ public sealed partial class DashboardPage : Page
         SftpConnectionsText.Text = snapshot.SftpActiveConnections.ToString();
         SftpUptimeText.Text = snapshot.Sftp.IsRunning ? Formatting.Uptime(snapshot.Sftp.StartedAt) : "—";
 
-        var user = Uri.EscapeDataString(settings.Username);
-        FtpUriText.Text = $"ftp://{user}@{address}:{settings.Ftp.Port}";
-        SftpUriText.Text = $"sftp://{user}@{address}:{settings.Sftp.Port}";
+        FtpUriText.Text = $"ftp://{address}:{settings.Ftp.Port}";
+        SftpUriText.Text = $"sftp://{address}:{settings.Sftp.Port}";
         UsernameText.Text = settings.Username;
         PasswordText.Text = _revealPassword
             ? settings.Password
