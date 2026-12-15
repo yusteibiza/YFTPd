@@ -1,3 +1,4 @@
+using System.Net;
 using FubarDev.FtpServer;
 using FubarDev.FtpServer.AccountManagement;
 using FubarDev.FtpServer.FileSystem;
@@ -132,6 +133,12 @@ public sealed class ServerManager : IAsyncDisposable
                 EnsureUserFolder(user, "FTP");
             }
 
+            var advertisedAddress = NetworkUtilities.GetPrimaryLanAddress(settings.NetworkInterfaceId);
+            IPAddress? advertisedIp = IPAddress.TryParse(advertisedAddress, out var parsedAddress) &&
+                !IPAddress.IsLoopback(parsedAddress)
+                ? parsedAddress
+                : null;
+
             var collection = new ServiceCollection();
             collection.AddLogging(builder =>
             {
@@ -154,6 +161,10 @@ public sealed class ServerManager : IAsyncDisposable
             {
                 options.PasvMinPort = settings.FtpPassivePortStart;
                 options.PasvMaxPort = settings.FtpPassivePortEnd;
+                if (advertisedIp is not null)
+                {
+                    options.PublicAddress = advertisedIp;
+                }
             });
             collection.AddFtpServer(builder => builder.UseDotNetFileSystem());
             collection.RemoveAll<IPasvListenerFactory>();
@@ -182,6 +193,7 @@ public sealed class ServerManager : IAsyncDisposable
             NotifyStatus();
             _log.Info("FTP", $"Servidor FTP escuchando en 0.0.0.0:{settings.FtpPort}.");
             _log.Info("FTP", $"Rango pasivo: {settings.FtpPassivePortStart}-{settings.FtpPassivePortEnd}.");
+            _log.Info("FTP", $"Interfaz local anunciada: {advertisedAddress}.");
             _log.Info("FTP", $"Usuarios: {string.Join(", ", users.Select(user => user.Username))}.");
             foreach (var user in users)
             {

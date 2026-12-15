@@ -122,6 +122,10 @@ SFTP:  sftp://yftpd@192.168.1.50:2222
 
 Usa el usuario y la contraseña de **Cuenta y permisos**. Los botones de copiar de Inicio facilitan pegar la dirección y la contraseña del primer usuario; para el resto, abre **Cuenta y permisos**.
 
+### Tarjeta de red
+
+En **Ajustes → Red** puedes elegir la tarjeta que se usa como dirección local principal. Por defecto se elige automáticamente la tarjeta con conexión a la red (se descartan las interfaces VPN punto a punto). El servidor sigue escuchando en todas las interfaces; la tarjeta elegida se muestra en Inicio y se anuncia en el modo pasivo FTP.
+
 ### SFTP: cómo se usa
 
 SFTP se conecta con **usuario y contraseña**, igual que FTP, pero cifrado. **No hace falta crear un certificado por usuario**. El servidor genera automáticamente sus claves de host (RSA y ECDSA); la primera vez el cliente pedirá aceptar la clave del servidor. En FileZilla o WinSCP elige protocolo **SFTP**, puerto **2222** y autenticación normal por contraseña. La autenticación por clave pública de cliente no está habilitada.

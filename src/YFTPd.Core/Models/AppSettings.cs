@@ -31,6 +31,9 @@ public sealed class AppSettings
 
     public bool CloseToTray { get; set; }
 
+    /// <summary>Id de la tarjeta de red preferida; vacío = automática.</summary>
+    public string NetworkInterfaceId { get; set; } = string.Empty;
+
     public FtpSettings Ftp { get; set; } = new();
 
     public SftpSettings Sftp { get; set; } = new();
@@ -54,6 +57,7 @@ public sealed class AppSettings
             StartServersOnLaunch = StartServersOnLaunch,
             MinimizeToTray = MinimizeToTray,
             CloseToTray = CloseToTray,
+            NetworkInterfaceId = NetworkInterfaceId,
             Ftp = Ftp.Clone(),
             Sftp = Sftp.Clone(),
             Appearance = Appearance.Clone(),

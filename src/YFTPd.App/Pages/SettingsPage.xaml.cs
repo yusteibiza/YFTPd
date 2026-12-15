@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using YFTPd.App.Helpers;
 using YFTPd.App.Services;
+using YFTPd.Core.Validation;
 using Microsoft.UI.Text;
 using Windows.UI;
 
@@ -38,6 +39,7 @@ public sealed partial class SettingsPage : Page
             StartOnLaunchToggle.IsOn = App.Instance.Settings.Current.StartServersOnLaunch;
             MinimizeToTrayToggle.IsOn = App.Instance.Settings.Current.MinimizeToTray;
             CloseToTrayToggle.IsOn = App.Instance.Settings.Current.CloseToTray;
+            BuildNetworkInterfaces();
             SettingsPathText.Text = App.Instance.Settings.DataDirectory;
             SelectLanguage(appearance.Language);
             PreviewLabel.Text = App.Instance.Localization.Translate("Vista previa");
@@ -50,6 +52,62 @@ public sealed partial class SettingsPage : Page
         {
             _loading = false;
         }
+    }
+
+    private void BuildNetworkInterfaces()
+    {
+        NetworkInterfaceCombo.Items.Clear();
+        var automatic = new ComboBoxItem
+        {
+            Content = App.Instance.Localization.Translate("Automática (predeterminada)"),
+            Tag = string.Empty,
+        };
+        NetworkInterfaceCombo.Items.Add(automatic);
+
+        ComboBoxItem? selected = automatic;
+        var selectedId = App.Instance.Settings.Current.NetworkInterfaceId;
+
+        foreach (var option in NetworkUtilities.GetNetworkInterfaces())
+        {
+            var label = $"{option.Name} — {option.Address}";
+            if (option.IsDefault)
+            {
+                label += " · " + App.Instance.Localization.Translate("predeterminada");
+            }
+
+            var item = new ComboBoxItem
+            {
+                Content = label,
+                Tag = option.Id,
+            };
+            NetworkInterfaceCombo.Items.Add(item);
+
+            if (!string.IsNullOrWhiteSpace(selectedId) &&
+                string.Equals(option.Id, selectedId, StringComparison.OrdinalIgnoreCase))
+            {
+                selected = item;
+            }
+        }
+
+        NetworkInterfaceCombo.SelectedItem = selected;
+    }
+
+    private void OnNetworkInterfaceChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        var settings = App.Instance.Settings.Current;
+        settings.NetworkInterfaceId = NetworkInterfaceCombo.SelectedItem is ComboBoxItem { Tag: string id }
+            ? id
+            : string.Empty;
+        App.Instance.Settings.Save(settings);
+        ShowStatus(
+            InfoBarSeverity.Success,
+            "Tarjeta de red guardada",
+            "Reinicia los servidores para aplicar la dirección local al modo pasivo FTP.");
     }
 
     private void OnThemeChecked(object sender, RoutedEventArgs e)

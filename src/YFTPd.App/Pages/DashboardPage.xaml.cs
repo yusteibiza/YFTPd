@@ -70,7 +70,7 @@ public sealed partial class DashboardPage : Page
 
         var settings = App.Instance.Settings.Current;
         var snapshot = App.Instance.Servers.GetSnapshot();
-        var address = NetworkUtilities.GetPrimaryLanAddress();
+        var address = NetworkUtilities.GetPrimaryLanAddress(App.Instance.Settings.Current.NetworkInterfaceId);
 
         LanAddressText.Text = address;
         RootPathText.Text = settings.RootFolder;

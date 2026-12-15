@@ -228,19 +228,95 @@ public static class NetworkUtilities
     {
         try
         {
-            var addresses = NetworkInterface.GetAllNetworkInterfaces()
-                .Where(n => n.OperationalStatus == OperationalStatus.Up)
-                .Where(n => n.NetworkInterfaceType is not NetworkInterfaceType.Loopback and not NetworkInterfaceType.Tunnel)
-                .SelectMany(n => n.GetIPProperties().UnicastAddresses)
-                .Select(a => a.Address)
-                .Where(a => a.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(a))
-                .Select(a => a.ToString())
+            var candidates = new List<(string Address, int Score)>();
+            var fallback = new List<string>();
+
+            foreach (var network in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (network.OperationalStatus != OperationalStatus.Up)
+                {
+                    continue;
+                }
+
+                if (network.NetworkInterfaceType is NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel)
+                {
+                    continue;
+                }
+
+                var properties = network.GetIPProperties();
+                var hasGateway = properties.GatewayAddresses.Any(gateway =>
+                    gateway.Address.AddressFamily == AddressFamily.InterNetwork &&
+                    !IPAddress.Any.Equals(gateway.Address));
+                var isVpn = IsVpnInterface(network);
+
+                foreach (var unicast in properties.UnicastAddresses)
+                {
+                    if (unicast.Address.AddressFamily != AddressFamily.InterNetwork ||
+                        IPAddress.IsLoopback(unicast.Address))
+                    {
+                        continue;
+                    }
+
+                    var address = unicast.Address.ToString();
+
+                    // Las VPN punto a punto suelen usar /32; no sirven para
+                    // publicar una dirección de la red local.
+                    if (unicast.PrefixLength >= 31)
+                    {
+                        fallback.Add(address);
+                        continue;
+                    }
+
+                    var score = 0;
+                    if (hasGateway)
+                    {
+                        score += 100;
+                    }
+
+                    if (network.NetworkInterfaceType is
+                        NetworkInterfaceType.Ethernet or
+                        NetworkInterfaceType.GigabitEthernet or
+                        NetworkInterfaceType.FastEthernetT or
+                        NetworkInterfaceType.FastEthernetFx or
+                        NetworkInterfaceType.Wireless80211)
+                    {
+                        score += 20;
+                    }
+
+                    if (unicast.PrefixLength is >= 8 and <= 30)
+                    {
+                        score += 10;
+                    }
+
+                    if (IsPrivate(address))
+                    {
+                        score += 5;
+                    }
+
+                    if (isVpn)
+                    {
+                        score -= 200;
+                    }
+
+                    candidates.Add((address, score));
+                }
+            }
+
+            var ordered = candidates
+                .OrderByDescending(candidate => candidate.Score)
+                .ThenBy(candidate => candidate.Address, StringComparer.OrdinalIgnoreCase)
+                .Select(candidate => candidate.Address)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
-            return addresses
-                .OrderByDescending(IsPrivate)
-                .ThenBy(a => a, StringComparer.OrdinalIgnoreCase)
+            if (ordered.Count > 0)
+            {
+                return ordered;
+            }
+
+            return fallback
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(address => address, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
         }
         catch
@@ -249,9 +325,133 @@ public static class NetworkUtilities
         }
     }
 
-    public static string GetPrimaryLanAddress()
+    public static IReadOnlyList<NetworkInterfaceOption> GetNetworkInterfaces()
     {
-        return GetLanIPv4Addresses().FirstOrDefault() ?? "127.0.0.1";
+        try
+        {
+            var candidates = new List<(NetworkInterfaceOption Option, int Score)>();
+
+            foreach (var network in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (network.OperationalStatus != OperationalStatus.Up ||
+                    network.NetworkInterfaceType is NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel)
+                {
+                    continue;
+                }
+
+                var properties = network.GetIPProperties();
+                var hasGateway = properties.GatewayAddresses.Any(gateway =>
+                    gateway.Address.AddressFamily == AddressFamily.InterNetwork &&
+                    !IPAddress.Any.Equals(gateway.Address));
+                var isVpn = IsVpnInterface(network);
+
+                foreach (var unicast in properties.UnicastAddresses)
+                {
+                    if (unicast.Address.AddressFamily != AddressFamily.InterNetwork ||
+                        IPAddress.IsLoopback(unicast.Address))
+                    {
+                        continue;
+                    }
+
+                    var address = unicast.Address.ToString();
+                    var score = 0;
+                    if (hasGateway)
+                    {
+                        score += 100;
+                    }
+
+                    if (network.NetworkInterfaceType is
+                        NetworkInterfaceType.Ethernet or
+                        NetworkInterfaceType.GigabitEthernet or
+                        NetworkInterfaceType.FastEthernetT or
+                        NetworkInterfaceType.FastEthernetFx or
+                        NetworkInterfaceType.Wireless80211)
+                    {
+                        score += 20;
+                    }
+
+                    if (unicast.PrefixLength is >= 8 and <= 30)
+                    {
+                        score += 10;
+                    }
+                    else if (unicast.PrefixLength >= 31)
+                    {
+                        score -= 50;
+                    }
+
+                    if (IsPrivate(address))
+                    {
+                        score += 5;
+                    }
+
+                    if (isVpn)
+                    {
+                        score -= 200;
+                    }
+
+                    candidates.Add((
+                        new NetworkInterfaceOption(
+                            network.Id,
+                            network.Name,
+                            address,
+                            IsDefault: false),
+                        score));
+                }
+            }
+
+            var ordered = candidates
+                .GroupBy(candidate => candidate.Option.Id, StringComparer.OrdinalIgnoreCase)
+                .Select(group => group.OrderByDescending(candidate => candidate.Score).First())
+                .OrderByDescending(candidate => candidate.Score)
+                .ThenBy(candidate => candidate.Option.Name, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(candidate => candidate.Option.Address, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            var result = new List<NetworkInterfaceOption>(ordered.Count);
+            for (var index = 0; index < ordered.Count; index++)
+            {
+                result.Add(ordered[index].Option with { IsDefault = index == 0 });
+            }
+
+            return result;
+        }
+        catch
+        {
+            return Array.Empty<NetworkInterfaceOption>();
+        }
+    }
+
+    public static string GetPrimaryLanAddress(string? preferredInterfaceId = null)
+    {
+        var interfaces = GetNetworkInterfaces();
+
+        if (!string.IsNullOrWhiteSpace(preferredInterfaceId))
+        {
+            var preferred = interfaces.FirstOrDefault(network =>
+                string.Equals(network.Id, preferredInterfaceId, StringComparison.OrdinalIgnoreCase));
+            if (preferred is not null)
+            {
+                return preferred.Address;
+            }
+        }
+
+        return interfaces.FirstOrDefault()?.Address ?? "127.0.0.1";
+    }
+
+    private static bool IsVpnInterface(NetworkInterface network)
+    {
+        var text = $"{network.Name} {network.Description}".ToLowerInvariant();
+        return text.Contains("vpn") ||
+            text.Contains("wireguard") ||
+            text.Contains("wintun") ||
+            text.Contains("openvpn") ||
+            text.Contains("tailscale") ||
+            text.Contains("zerotier") ||
+            text.Contains("anyconnect") ||
+            text.Contains("fortinet") ||
+            text.Contains("fortissl") ||
+            text.Contains("cisco") ||
+            text.Contains("wg-");
     }
 
     public static bool IsPortAvailable(int port)
@@ -340,3 +540,5 @@ public static class NetworkUtilities
         return first == 10 || (first == 192 && second == 168) || (first == 172 && second is >= 16 and <= 31);
     }
 }
+
+public sealed record NetworkInterfaceOption(string Id, string Name, string Address, bool IsDefault);

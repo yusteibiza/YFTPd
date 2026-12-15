@@ -254,6 +254,26 @@
                     </StackPanel>
                 </Border>
 
+                <!--  Red  -->
+                <Border Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="14">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Style="{StaticResource CardTitleStyle}" Text="Red" />
+                            <controls:HelpButton
+                                HelpTitle="Tarjeta de red"
+                                HelpText="Elige qué tarjeta se usa como dirección local principal. Por defecto se elige automáticamente la tarjeta con conexión a la red. El servidor sigue aceptando conexiones en todas las interfaces; esta tarjeta se usa en Inicio y para anunciar el canal pasivo FTP." />
+                        </StackPanel>
+                        <ComboBox
+                            x:Name="NetworkInterfaceCombo"
+                            Width="480"
+                            HorizontalAlignment="Left"
+                            SelectionChanged="OnNetworkInterfaceChanged" />
+                        <TextBlock
+                            Style="{StaticResource MutedTextStyle}"
+                            Text="La tarjeta elegida se aplica al reiniciar los servidores FTP/SFTP." />
+                    </StackPanel>
+                </Border>
+
                 <!--  Inicio  -->
                 <Border Style="{StaticResource CardBorderStyle}">
                     <StackPanel Spacing="14">
@@ -397,7 +417,7 @@
                                 Glyph="&#xE8B7;" />
                         </Border>
                         <StackPanel Grid.Column="1" Spacing="4">
-                            <TextBlock Style="{StaticResource CardTitleStyle}" Text="YFTPd 1.0.3" />
+                            <TextBlock Style="{StaticResource CardTitleStyle}" Text="YFTPd 1.0.5" />
                             <TextBlock
                                 Style="{StaticResource MutedTextStyle}"
                                 Text="Servidor FTP y SFTP para Windows · .NET 10 · WinUI 3" />

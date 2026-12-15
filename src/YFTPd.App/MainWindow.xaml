@@ -174,7 +174,7 @@
                     <TextBlock
                         Margin="4,0,0,0"
                         Style="{StaticResource MutedTextStyle}"
-                        Text="YFTPd 1.0.3 · .NET 10" />
+                        Text="YFTPd 1.0.5 · .NET 10" />
                 </StackPanel>
             </NavigationView.PaneFooter>
 

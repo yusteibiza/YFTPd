@@ -49,6 +49,8 @@ public sealed record RuntimeSettings
         ? Users
         : new[] { new RuntimeUser(Username, Password, RootFolder, ReadOnly) };
 
+    public string NetworkInterfaceId { get; init; } = string.Empty;
+
     public bool FtpEnabled { get; init; }
 
     public int FtpPort { get; init; }
@@ -89,6 +91,7 @@ public sealed record RuntimeSettings
             Password = users[0].Password,
             ReadOnly = users[0].ReadOnly,
             Users = users,
+            NetworkInterfaceId = settings.NetworkInterfaceId,
             FtpEnabled = settings.Ftp.Enabled,
             FtpPort = settings.Ftp.Port,
             FtpPassivePortStart = settings.Ftp.PassivePortStart,
